@@ -167,3 +167,50 @@ test('aba que ficou parada não faz as bolas atravessarem nada', () => {
 	s.avancar(3600);
 	for (const b of s.bolas) expect(b.y + b.r).toBeLessThan(470.5);
 });
+
+test.each([
+	['girar o celular', 812, 300, 375, 560],
+	['voltar para deitado', 375, 560, 812, 300],
+	['encolher a janela', 430, 560, 320, 300]
+])('%s não joga bola para longe', (_, l1, a1, l2, a2) => {
+	const itens = contas(13);
+	const s = new SimulacaoPote(l1, a1);
+	s.definir(itens, somar(itens) * 1.5, false);
+	s.assentar();
+	s.redimensionar(l2, a2);
+	let topo = 0;
+	for (let q = 0; q < 1500 && !s.parada; q++) {
+		s.avancar(QUADRO);
+		topo = Math.min(topo, ...s.bolas.map((b) => b.y));
+	}
+	expect(topo).toBeGreaterThan(-a2);
+	conferirPote(s, l2, a2, false);
+});
+
+test('conta que fica muito mais cara não explode o pote', () => {
+	const itens = contas(13);
+	const s = new SimulacaoPote(375, 470);
+	s.definir(itens, somar(itens) * 2, false);
+	s.assentar();
+	s.atualizar([{ ...itens[0], peso: 4000 }, ...itens.slice(1)], somar(itens) * 2, false);
+	let topo = 0;
+	for (let q = 0; q < 1500 && !s.parada; q++) {
+		s.avancar(QUADRO);
+		topo = Math.min(topo, ...s.bolas.map((b) => b.y));
+	}
+	expect(topo).toBeGreaterThan(-1000);
+	conferirPote(s, 375, 470, false);
+});
+
+test.each([1.5, 5, 10, 50].flatMap((vezes) => [3, 13, 31].map((n) => [vezes, n])))(
+	'despesas de %d vezes a entrada, com %i contas, assentam logo',
+	(vezes, n) => {
+		const itens = contas(n);
+		const s = new SimulacaoPote(390, 560);
+		s.definir(itens, somar(itens) / vezes, true);
+		rodar(s, 600);
+		expect(s.parada).toBe(true);
+		expect(Math.min(...s.bolas.map((b) => b.y))).toBeGreaterThan(0);
+		conferirPote(s, 390, 560, true);
+	}
+);

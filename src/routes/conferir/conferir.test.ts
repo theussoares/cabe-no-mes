@@ -40,3 +40,14 @@ test('sem internet, dá para tentar de novo', async () => {
 	await fireEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }));
 	expect(await screen.findByText('Tudo certo')).toBeVisible();
 });
+
+test('coluna opcional ausente não aparece como certa', async () => {
+	responder(() =>
+		Response.json([{ nome: 'Coluna Conta fixa', ok: true, ausente: true, ajuda: 'Sem ela…' }])
+	);
+	render(Pagina);
+	expect(await screen.findByText('Tudo certo')).toBeVisible();
+	expect(screen.getByRole('listitem')).toHaveTextContent(
+		/Coluna Conta fixa\s*opcional, não encontrada\s*Sem ela…/
+	);
+});

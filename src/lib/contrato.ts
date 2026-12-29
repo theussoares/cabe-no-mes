@@ -80,6 +80,8 @@ export interface ErroResposta {
 export interface ItemConferencia {
 	nome: string;
 	ok: boolean;
-	/** O que fazer quando não está certo. */
+	/** Coluna opcional que a tabela não tem. Não impede o uso. */
+	ausente?: true;
+	/** O que fazer quando não está certo, ou o que se perde sem a coluna. */
 	ajuda?: string;
 }

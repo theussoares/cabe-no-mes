@@ -4,6 +4,7 @@ import { normalizar } from '#lib/dominio/texto.ts';
 import {
 	ConfigInvalidaError,
 	lerConfigNotion,
+	type Campo,
 	type ConfigNotion
 } from '#lib/server/configNotion.ts';
 import {
@@ -29,6 +30,12 @@ const AJUDA_CHAVE =
 const AJUDA_TABELA =
 	'O Notion não achou a tabela. Abra a tabela no Notion e, no menu ••• em Conexões, adicione a sua conexão. Depois confira NOTION_DATA_SOURCE_ID: é o identificador da fonte de dados, copiado em Manage data sources, e não o do endereço da página.';
 const AJUDA_NOTION = 'O Notion não respondeu. Espere um minuto e tente de novo.';
+
+const SEM_ELA: Partial<Record<Campo, string>> = {
+	categoria: 'Sem ela, a cor da bola sai do nome da conta.',
+	fixa: 'Sem ela, o app não avisa de conta fixa que falta no próximo mês.',
+	reservado: 'Sem ela, a lista não mostra o que já está separado.'
+};
 
 /** Confere a ligação com o Notion, um passo por vez. Só olha a estrutura, nunca os lançamentos. */
 export class Conferencia {
@@ -76,7 +83,7 @@ export class Conferencia {
 	}
 
 	#colunas(esquema: Esquema, config: ConfigNotion): ItemConferencia[] {
-		const { existentes, problemas } = conferirColunas(esquema, config);
+		const { existentes, problemas, ausentes } = conferirColunas(esquema, config);
 		const nomes = new Set(Object.values(config.colunas).filter((nome) => nome !== null));
 		return [...nomes].flatMap((nome) => {
 			const problema = problemas.find((p) => p.startsWith(`Coluna "${nome}" `));
@@ -84,8 +91,11 @@ export class Conferencia {
 				const onde = 'No Notion, abra a tabela, toque no título da coluna e em Editar propriedade.';
 				return falta(`Coluna ${nome}`, `${problema}. ${onde}`);
 			}
-			// Coluna que não é obrigatória e não existe fica fora da lista.
-			return existentes.includes(nome) ? certo(`Coluna ${nome}`) : [];
+			if (existentes.includes(nome)) return certo(`Coluna ${nome}`);
+			const campo = ausentes.find((c) => config.colunas[c] === nome);
+			if (!campo) return [];
+			const ajuda = `${SEM_ELA[campo]} Se a sua tabela usa outro nome, diga qual em NOTION_CONFIG.`;
+			return { nome: `Coluna ${nome}`, ok: true, ausente: true, ajuda };
 		});
 	}
 

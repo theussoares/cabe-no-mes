@@ -49,11 +49,14 @@ test('coluna do tipo errado diz o tipo certo', async () => {
 	expect(item).toMatchObject({ ok: false, ajuda: expect.stringContaining('número') as string });
 });
 
-test('coluna que não é obrigatória pode faltar', async () => {
-	const { conferencia } = criar(() => ({ corpo: esquema({ Reservado: null }) }));
+test('coluna opcional pode faltar, mas a página diz o que se perde', async () => {
+	const { conferencia } = criar(() => ({ corpo: esquema({ 'Conta fixa': null }) }));
 	const itens = await conferencia.verificar();
 	expect(itens.every((i) => i.ok)).toBe(true);
-	expect(itens.map((i) => i.nome)).not.toContain('Coluna Reservado');
+	const item = itens.find((i) => i.nome === 'Coluna Conta fixa');
+	expect(item).toMatchObject({ ausente: true });
+	expect(item?.ajuda).toContain('conta fixa que falta');
+	expect(item?.ajuda).toContain('NOTION_CONFIG');
 });
 
 test('chave errada para na chave e não a mostra', async () => {
@@ -115,4 +118,10 @@ test('com coluna errada, não reclama das opções dela', async () => {
 	const { conferencia } = criar(() => ({ corpo: esquema({ Status: null }) }));
 	const itens = await conferencia.verificar();
 	expect(itens.map((i) => i.nome)).not.toContain('Opções de Tipo e Status');
+});
+
+test('coluna opcional configurada e ausente é falta', async () => {
+	const { conferencia } = criar(undefined, { configJson: '{"colunas":{"fixa":"Todo mês"}}' });
+	const item = (await conferencia.verificar()).find((i) => i.nome === 'Coluna Todo mês');
+	expect(item).toMatchObject({ ok: false, ajuda: expect.stringContaining('Todo mês') as string });
 });

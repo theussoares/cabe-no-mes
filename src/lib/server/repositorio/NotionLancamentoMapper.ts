@@ -18,12 +18,20 @@ export class NotionLancamentoMapper {
 		this.#config = config;
 	}
 
+	/** Mês a que a linha pertence, no fuso de São Paulo. */
+	mesDe(pagina: PageObjectResponse): MesReferencia | null {
+		const diaDoMes = dia(this.#ler(pagina, this.#config.colunas.mes === null ? 'data' : 'mes'));
+		return diaDoMes ? MesReferencia.doDia(diaDoMes) : null;
+	}
+
+	#ler(pagina: PageObjectResponse, campo: Campo): Propriedade | undefined {
+		const coluna = this.#config.colunas[campo];
+		return coluna === null ? undefined : pagina.properties[coluna];
+	}
+
 	converter(pagina: PageObjectResponse): Lancamento | RevisarDTO {
-		const { opcoes, categorias, colunas } = this.#config;
-		const ler = (campo: Campo): Propriedade | undefined => {
-			const coluna = colunas[campo];
-			return coluna === null ? undefined : pagina.properties[coluna];
-		};
+		const { opcoes, categorias } = this.#config;
+		const ler = (campo: Campo) => this.#ler(pagina, campo);
 
 		const descricao = texto(ler('descricao'));
 		const revisar = (motivo: string): RevisarDTO => ({
@@ -49,8 +57,8 @@ export class NotionLancamentoMapper {
 
 		const data = dia(ler('data'));
 		if (!data) return revisar('Sem data');
-		const diaDoMes = colunas.mes === null ? data : dia(ler('mes'));
-		if (!diaDoMes) return revisar('Sem mês de referência');
+		const mes = this.mesDe(pagina);
+		if (!mes) return revisar('Sem mês de referência');
 
 		const { grupo, icone } = aparencia(opcao(ler('categoria')), descricao, categorias);
 		return new Lancamento({
@@ -60,7 +68,7 @@ export class NotionLancamentoMapper {
 			tipo: entrada ? 'entrada' : 'saida',
 			pago,
 			data,
-			mes: MesReferencia.doDia(diaDoMes),
+			mes,
 			fixa: marcada(ler('fixa')),
 			reservado: marcada(ler('reservado')),
 			grupo,

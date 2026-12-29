@@ -11,12 +11,22 @@ Você manda as contas para a [Zapia](https://zapia.com) no WhatsApp, ela grava e
 - Instala no celular como um app, com tema claro e escuro.
 - Nenhum número fica guardado no app. Fechou, sumiu.
 
-## Testar no computador com dados de exemplo
+## Baixe o projeto
 
-Precisa do [Node 22.19 ou mais novo](https://nodejs.org).
+1. Instale o [Node](https://nodejs.org), versão 22.19 ou mais nova.
+2. Nesta página do GitHub, clique em **Code → Download ZIP** e descompacte o arquivo.
+3. Abra o terminal na pasta descompactada. No Mac, clique nela com o botão direito e escolha **Serviços → Novo Terminal na Pasta**. No Windows, **Abrir no Terminal**.
+4. Instale o que o projeto usa. Só precisa fazer isso uma vez:
 
 ```bash
 npm install
+```
+
+Os comandos daqui para baixo são sempre nesse terminal.
+
+## Testar com dados de exemplo
+
+```bash
 npm run dev -- --mode demo
 ```
 
@@ -68,13 +78,25 @@ A chave do app é separada da ligação da Zapia.
 
 ### 5. Publique
 
-Na pasta do projeto, copie o arquivo de exemplo:
+No terminal da [pasta do projeto](#baixe-o-projeto), copie o arquivo de exemplo:
 
 ```bash
 cp .env.example .env.production
 ```
 
-Abra `.env.production`, preencha `NOTION_TOKEN` e `NOTION_DATA_SOURCE_ID` e deixe as duas linhas `ACCESS_` vazias por enquanto. O Git ignora esse arquivo.
+O nome dele começa com ponto, por isso o computador costuma escondê-lo. Para abrir no Mac:
+
+```bash
+open -e .env.production
+```
+
+No Windows:
+
+```bash
+notepad .env.production
+```
+
+Preencha `NOTION_TOKEN` e `NOTION_DATA_SOURCE_ID` e deixe as duas linhas `ACCESS_` vazias por enquanto. Salve. O Git ignora esse arquivo.
 
 Entre na sua conta da Cloudflare:
 
@@ -134,6 +156,7 @@ NOTION_CONFIG={"colunas":{"valor":"Preço","status":"Situação"},"opcoes":{"pag
 | 1 conta fora do total                | Toque em "Ver": a lista diz qual linha está incompleta e o que falta nela |
 | Uma conta nova não apareceu          | Veja no Notion se o Mês de referência está no mês certo                   |
 | Sem atualizar desde…                 | O app não conseguiu buscar agora; os números são os da hora indicada      |
+| Falta conta fixa e o app não avisa   | Abra `/conferir`: a coluna Conta fixa pode estar com outro nome           |
 
 ## Como é feito
 

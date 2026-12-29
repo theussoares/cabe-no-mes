@@ -21,6 +21,10 @@
 	let tocada: string | null = $state(null);
 	let listaAberta = $state(false);
 	let tela: HTMLElement;
+	let relogio: ReturnType<typeof setTimeout> | undefined;
+
+	/** Quanto tempo a conta tocada ocupa o lugar do aviso. */
+	const TEMPO_DA_CONTA = 8000;
 
 	const abertura = $derived(data.demo && !entrou);
 	const mes = $derived(carregador.dados);
@@ -32,10 +36,12 @@
 		if (!mes) return null;
 		if (contaTocada) return { tipo: 'conta', conta: contaTocada };
 		if (carregador.falha) {
-			const acao = { 'entrada-expirada': 'Entrar', configuracao: 'Ver' }[
-				carregador.falha as string
-			];
-			return { tipo: 'velho', hora: desde(mes.buscadoEm), acao: acao ?? 'Tentar', aoVer: resolver };
+			const hora = desde(mes.buscadoEm);
+			if (carregador.falha === 'entrada-expirada') {
+				return { tipo: 'entrada', hora, acao: 'Entrar de novo', aoVer: resolver };
+			}
+			const acao = carregador.falha === 'configuracao' ? 'Ver' : 'Tentar';
+			return { tipo: 'velho', hora, acao, aoVer: resolver };
 		}
 		if (mes.revisar.length > 0) {
 			return { tipo: 'revisar', quantidade: mes.revisar.length, aoVer: abrirLista };
@@ -46,10 +52,25 @@
 		return mes.lancamentos.some((l) => l.tipo === 'saida') ? { tipo: 'legenda' } : null;
 	});
 
-	onMount(() => void carregador.atualizar());
+	onMount(() => {
+		void carregador.atualizar();
+		return () => clearTimeout(relogio);
+	});
+
+	/** Mostra a conta por alguns segundos: ela ocupa o lugar dos alertas. */
+	function tocar(id: string | null) {
+		clearTimeout(relogio);
+		tocada = id;
+		if (id) relogio = setTimeout(() => (tocada = null), TEMPO_DA_CONTA);
+	}
+
+	function voltar() {
+		tocar(null);
+		void carregador.voltar();
+	}
 
 	function trocar(texto: string) {
-		tocada = null;
+		tocar(null);
 		if (texto !== carregador.aberto) void carregador.abrir(texto);
 	}
 
@@ -77,14 +98,14 @@
 
 <svelte:document
 	onvisibilitychange={() => {
-		if (document.visibilityState === 'visible') void carregador.voltar();
+		if (document.visibilityState === 'visible') voltar();
 	}}
 />
 <svelte:window
 	onpageshow={(e: PageTransitionEvent) => {
-		if (e.persisted) void carregador.voltar();
+		if (e.persisted) voltar();
 	}}
-	ononline={() => void carregador.voltar()}
+	ononline={voltar}
 />
 
 <main class="tela" bind:this={tela} tabindex="-1">
@@ -98,9 +119,7 @@
 			{mes}
 			carregando={carregador.carregando && !carregador.falha}
 			{tocada}
-			aoTocar={(id: string) => {
-				tocada = id;
-			}}
+			aoTocar={tocar}
 			aoVerLista={abrirLista}
 		/>
 		{#if aviso && !abertura}

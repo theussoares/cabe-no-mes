@@ -10,8 +10,9 @@ import {
 } from '@notionhq/client';
 import type { CodigoErro, RevisarDTO } from '#lib/contrato.ts';
 import { Lancamento } from '#lib/dominio/Lancamento.ts';
+import { somarDias } from '#lib/dominio/datas.ts';
 import type { MesReferencia } from '#lib/dominio/MesReferencia.ts';
-import type { Campo, ConfigNotion } from '#lib/server/configNotion.ts';
+import { colunaConfigurada, type Campo, type ConfigNotion } from '#lib/server/configNotion.ts';
 import { FonteError } from '#lib/server/erros.ts';
 import type {
 	LancamentoRepository,
@@ -59,22 +60,26 @@ export function criarClienteNotion(token: string, fetchFn: typeof fetch = fetch)
 export function conferirColunas(
 	esquema: Pick<DataSourceObjectResponse, 'properties'>,
 	config: ConfigNotion
-): { existentes: string[]; problemas: string[] } {
+): { existentes: string[]; problemas: string[]; ausentes: Campo[] } {
 	const existentes: string[] = [];
+	/** Colunas opcionais que a tabela não tem. */
+	const ausentes: Campo[] = [];
 	const problemas: string[] = [];
 	for (const campo of Object.keys(REGRAS) as Campo[]) {
 		const coluna = config.colunas[campo];
 		if (coluna === null) continue;
 		const { tipos, nome, opcional } = REGRAS[campo];
 		if (!Object.hasOwn(esquema.properties, coluna)) {
-			if (!opcional) problemas.push(`Coluna "${coluna}" não encontrada`);
+			// Se a pessoa disse o nome, ela conta com a coluna: ignorar a falta esconderia o erro.
+			if (opcional && !colunaConfigurada(config, campo)) ausentes.push(campo);
+			else problemas.push(`Coluna "${coluna}" não encontrada`);
 		} else if (!tipos.includes(esquema.properties[coluna].type)) {
 			problemas.push(`Coluna "${coluna}" precisa ser do tipo ${nome}`);
 		} else {
 			existentes.push(coluna);
 		}
 	}
-	return { existentes, problemas };
+	return { existentes, problemas, ausentes };
 }
 
 export function traduzirErroNotion(erro: unknown): FonteError {
@@ -101,15 +106,17 @@ export class NotionLancamentoRepository implements LancamentoRepository {
 			const colunas = await this.#colunas();
 			const property = this.#config.colunas.mes ?? this.#config.colunas.data;
 			const [doMes, semMes] = await Promise.all([
+				// Um dia de folga de cada lado: o Notion pode comparar a hora em outro fuso.
 				this.#consultar(colunas, {
 					and: [
-						{ property, date: { on_or_after: mes.primeiroDia } },
-						{ property, date: { before: mes.proximo.primeiroDia } }
+						{ property, date: { on_or_after: somarDias(mes.primeiroDia, -1) } },
+						{ property, date: { before: somarDias(mes.proximo.primeiroDia, 1) } }
 					]
 				}),
 				this.#consultar(colunas, { property, date: { is_empty: true } })
 			]);
-			return this.#separar([...doMes, ...semMes]);
+			const deste = doMes.filter((p) => this.#mapper.mesDe(p)?.igual(mes) ?? true);
+			return this.#separar([...deste, ...semMes]);
 		} catch (erro) {
 			throw traduzirErroNotion(erro);
 		}
@@ -139,7 +146,13 @@ export class NotionLancamentoRepository implements LancamentoRepository {
 				start_cursor: cursor
 			});
 			if (resposta.request_status?.type === 'incomplete') throw new FonteError('limite');
-			paginas.push(...resposta.results.filter((r) => r.object === 'page').filter(isFullPage));
+			for (const linha of resposta.results) {
+				if (linha.object !== 'page') continue;
+				// Descartar a linha daria um total menor que o real, sem aviso.
+				if (!isFullPage(linha)) throw new FonteError('notion-fora');
+				paginas.push(linha);
+			}
+			if (resposta.has_more && !resposta.next_cursor) throw new FonteError('notion-fora');
 			cursor = resposta.has_more ? (resposta.next_cursor ?? undefined) : undefined;
 		} while (cursor);
 		return paginas;

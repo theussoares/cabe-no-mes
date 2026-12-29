@@ -10,6 +10,13 @@ export function hojeEmSaoPaulo(agora: Date): string {
 	return formatoDia.format(agora);
 }
 
+/** Dia do calendário, `dias` depois (ou antes, se negativo). */
+export function somarDias(dia: string, dias: number): string {
+	const data = new Date(`${dia}T00:00:00Z`);
+	data.setUTCDate(data.getUTCDate() + dias);
+	return data.toISOString().slice(0, 10);
+}
+
 /** Dia de uma data do Notion. Data sem hora não passa por fuso, para não voltar um dia. */
 export function diaEmSaoPaulo(valor: string): string | null {
 	const instante = new Date(valor);

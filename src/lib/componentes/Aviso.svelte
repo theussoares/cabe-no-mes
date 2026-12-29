@@ -3,7 +3,7 @@
 	import { reaisCompleto, situacaoTexto } from '#lib/visual/formato.ts';
 
 	interface Props {
-		tipo: 'legenda' | 'conta' | 'revisar' | 'fixas' | 'velho';
+		tipo: 'legenda' | 'conta' | 'revisar' | 'fixas' | 'velho' | 'entrada';
 		conta?: LancamentoDTO;
 		quantidade?: number;
 		nomeMes?: string;
@@ -24,6 +24,7 @@
 
 	const mensagem = $derived.by(() => {
 		if (tipo === 'velho') return `Sem atualizar desde ${hora}`;
+		if (tipo === 'entrada') return `Sua entrada expirou. Números de ${hora}.`;
 		const uma = quantidade === 1;
 		if (tipo === 'revisar') return `${quantidade} ${uma ? 'conta' : 'contas'} fora do total.`;
 		const contas = uma ? 'Falta 1 conta fixa' : `Faltam ${quantidade} contas fixas`;

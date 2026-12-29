@@ -32,6 +32,11 @@
 		}
 	}
 
+	function desenho(ok: boolean, ausente = false) {
+		if (ausente) return 'M7 12h10';
+		return ok ? 'M5 12.5 10 17.5 19 7.5' : 'M12 5v9M12 18.5h.01';
+	}
+
 	function tentar() {
 		if (falha === 'entrada-expirada') location.reload();
 		else void conferir();
@@ -49,16 +54,18 @@
 		<h1 role="status">{titulo}</h1>
 		{#if itens}
 			<ul>
-				{#each itens as { nome, ok, ajuda } (nome)}
+				{#each itens as { nome, ok, ausente, ajuda } (nome)}
 					<li>
-						<span class={['marca', { falta: !ok }]} aria-hidden="true">
+						<span class={['marca', { falta: !ok, ausente }]} aria-hidden="true">
 							<svg viewBox="0 0 24 24">
-								<path d={ok ? 'M5 12.5 10 17.5 19 7.5' : 'M12 5v9M12 18.5h.01'} />
+								<path d={desenho(ok, ausente)} />
 							</svg>
 						</span>
 						<span class="texto">
 							<b>{nome}</b>
-							<span class={['estado', { falta: !ok }]}>{ok ? 'certo' : 'falta ajustar'}</span>
+							<span class={['estado', { falta: !ok }]}>
+								{ausente ? 'opcional, não encontrada' : ok ? 'certo' : 'falta ajustar'}
+							</span>
 							{#if ajuda}<p>{ajuda}</p>{/if}
 						</span>
 					</li>
@@ -113,6 +120,10 @@
 	.marca.falta {
 		background: var(--alerta);
 		color: var(--on-alerta);
+	}
+	.marca.ausente {
+		background: var(--pill);
+		color: var(--ink);
 	}
 	svg {
 		width: 20px;

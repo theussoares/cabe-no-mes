@@ -40,6 +40,11 @@ const PADRAO: ConfigNotion = {
 	}
 };
 
+/** Verdade quando a pessoa disse o nome desta coluna em `NOTION_CONFIG`. */
+export function colunaConfigurada({ colunas }: ConfigNotion, campo: Campo): boolean {
+	return colunas[campo] !== PADRAO.colunas[campo];
+}
+
 const GRUPOS: readonly unknown[] = Object.values(PADRAO.categorias);
 
 const ehTexto = (v: unknown): v is string => typeof v === 'string' && v.trim() !== '';

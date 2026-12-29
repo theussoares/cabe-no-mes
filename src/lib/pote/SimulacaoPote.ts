@@ -37,6 +37,10 @@ const ATRITO_BATIDA = 0.994;
 const QUIQUE = 0.34;
 const VELOCIDADE_DE_QUIQUE = -130;
 const RAIO_MINIMO = 17;
+/** Sem limite, desfazer uma sobreposição grande vira velocidade e joga a bola para fora da tela. */
+const RAPIDEZ_MAXIMA = 2200;
+/** Com renda pequena, as bolas nasceriam enormes e levariam mais de um minuto encolhendo. */
+const EXCESSO_MAXIMO = 1.4;
 
 const QUADROS_ANTES_DO_AJUSTE = 70;
 const AJUSTES_MAXIMOS = 500;
@@ -57,6 +61,8 @@ export class SimulacaoPote {
 	#altura: number;
 	#itens: ItemPote[] = [];
 	#capacidade = 1;
+	/** Peso que enche o pote. É a capacidade, a menos que as contas passem muito dela. */
+	#medida = 1;
 	#passou = false;
 
 	#bolas: Bola[] = [];
@@ -122,6 +128,12 @@ export class SimulacaoPote {
 			b.base = this.#raioBase(pesos.get(b.id) ?? 0);
 			b.x *= proporcao;
 			b.y += desceu;
+			b.r = this.#raioAlvo(b);
+		}
+		// Abre espaço já, com tudo parado: durante o movimento, isto viraria um empurrão.
+		for (let c = 0; c < 60; c++) {
+			this.#separarBolas(null);
+			this.#segurarNasParedes(null);
 		}
 		this.#recomecarAjuste();
 	}
@@ -186,7 +198,9 @@ export class SimulacaoPote {
 
 	#guardar(itens: ItemPote[], capacidade: number, passou: boolean): void {
 		this.#itens = itens.map(({ id, peso }) => ({ id, peso }));
-		this.#capacidade = capacidade || itens.reduce((t, i) => t + i.peso, 0) || 1;
+		const total = itens.reduce((t, i) => t + i.peso, 0);
+		this.#capacidade = capacidade || total || 1;
+		this.#medida = Math.max(this.#capacidade, total / EXCESSO_MAXIMO);
 		this.#passou = passou;
 	}
 
@@ -206,7 +220,7 @@ export class SimulacaoPote {
 	#raioBase(peso: number): number {
 		const area = this.#largura * Math.max(1, this.#altura - SimulacaoPote.FOLGA);
 		const ocupa = this.#passou ? 0.62 : 0.8;
-		return Math.max(RAIO_MINIMO, Math.sqrt(((peso / this.#capacidade) * area * ocupa) / Math.PI));
+		return Math.max(RAIO_MINIMO, Math.sqrt(((peso / this.#medida) * area * ocupa) / Math.PI));
 	}
 
 	#raioAlvo(b: Bola): number {
@@ -320,6 +334,9 @@ export class SimulacaoPote {
 		for (const b of this.#bolas) {
 			b.vx = ((b.x - b.xAnterior) / h) * ATRITO_AR;
 			b.vy = ((b.y - b.yAnterior) / h) * ATRITO_AR;
+			const freio = Math.min(1, RAPIDEZ_MAXIMA / (rapidez(b) || 1));
+			b.vx *= freio;
+			b.vy *= freio;
 		}
 		for (const batida of batidas) this.#quicar(batida);
 	}

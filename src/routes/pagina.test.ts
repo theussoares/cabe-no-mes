@@ -127,3 +127,37 @@ test('a hora da última busca diz o dia quando não foi hoje', () => {
 	expect(desde('2026-12-15T17:32:00.000Z', agora)).toBe('14:32');
 	expect(desde('2026-12-14T17:32:00.000Z', agora)).toBe('14/12, 14:32');
 });
+
+const comRevisar = { revisar: [{ id: 'r', descricao: 'Estacionamento', motivo: 'Sem valor' }] };
+
+test('a conta tocada dá lugar ao alerta depois de alguns segundos', async () => {
+	vi.useFakeTimers({
+		now: new Date('2026-12-15T18:00:00Z'),
+		toFake: ['Date', 'setTimeout', 'clearTimeout']
+	});
+	responder = (mes) => Response.json(resposta(mes, comRevisar));
+	abrir();
+	await vi.waitFor(() => expect(aviso()).toHaveTextContent('1 conta fora do total.'));
+	const energia = screen.getByRole('button', { name: /^Energia/ });
+	await fireEvent.click(energia);
+	expect(aviso()).toHaveTextContent('Energia R$ 180,00');
+	await vi.advanceTimersByTimeAsync(5000);
+	await fireEvent.click(energia);
+	await vi.advanceTimersByTimeAsync(5000);
+	expect(aviso()).toHaveTextContent('Energia R$ 180,00');
+	await vi.advanceTimersByTimeAsync(4000);
+	expect(aviso()).toHaveTextContent('1 conta fora do total.');
+});
+
+test('entrada vencida com números na tela: diz o motivo, mesmo com conta tocada', async () => {
+	responder = (mes) => Response.json(resposta(mes));
+	abrir();
+	await fireEvent.click(await screen.findByRole('button', { name: /^Energia/ }));
+	responder = () => Response.json({ erro: 'sem-acesso' }, { status: 403 });
+	await fireEvent(document, new Event('visibilitychange'));
+	await vi.waitFor(() =>
+		expect(aviso()).toHaveTextContent('Sua entrada expirou. Números de 14:32.')
+	);
+	expect(within(aviso()).getByRole('button', { name: 'Entrar de novo' })).toBeVisible();
+	expect(barra()).toHaveTextContent('R$ 2.000');
+});

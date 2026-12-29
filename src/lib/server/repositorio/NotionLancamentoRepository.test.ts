@@ -62,13 +62,13 @@ test('pede só as colunas que existem', async () => {
 	expect(pedidas).not.toContain('Reservado');
 });
 
-test('filtra o mês inteiro pela coluna de mês', async () => {
+test('filtra pela coluna de mês, com um dia de folga por causa do fuso', async () => {
 	const { repo, consultas } = montar(() => ({ corpo: lista([]) }));
 	await repo.listarPorMes(dez);
 	expect(consultas()[0].corpo.filter).toEqual({
 		and: [
-			{ property: 'Mês de referência', date: { on_or_after: '2026-12-01' } },
-			{ property: 'Mês de referência', date: { before: '2027-01-01' } }
+			{ property: 'Mês de referência', date: { on_or_after: '2026-11-30' } },
+			{ property: 'Mês de referência', date: { before: '2027-01-02' } }
 		]
 	});
 });
@@ -144,4 +144,49 @@ test.each([
 	const { repo, consultas } = montar(() => ({ corpo: lista([]) }), { colunas });
 	await expect(repo.listarPorMes(dez)).rejects.toMatchObject({ codigo: 'tabela', detalhe });
 	expect(consultas()).toHaveLength(0);
+});
+
+test.each([
+	['pela coluna de mês', 'Mês de referência', ''],
+	['pela data', 'Data', '{"colunas":{"mes":null}}']
+])('data com hora perto da virada fica no mês de São Paulo, %s', async (_, coluna, config) => {
+	// O filtro do Notion compara em UTC; em São Paulo ainda é 31 de dezembro.
+	const linhas = [
+		pagina({ [coluna]: data('2027-01-01T01:00:00.000Z') }, 'virada'),
+		pagina({ [coluna]: data('2027-01-01') }, 'janeiro'),
+		pagina({ [coluna]: data('2027-01-01'), Valor: numero(null) }, 'janeiro sem valor')
+	];
+	const emUTC = (c: Chamada) => {
+		const { and } = c.corpo.filter as { and: { date: Record<string, string> }[] };
+		return linhas.filter((l) => {
+			const p = l.properties[coluna] as { date: { start: string } };
+			const quando = new Date(p.date.start).toISOString();
+			return quando >= and[0].date.on_or_after && quando < and[1].date.before;
+		});
+	};
+	const { repo } = montar((c) => ({ corpo: lista(emUTC(c)) }), { config });
+	const ids = async (mes: MesReferencia) => {
+		const { lancamentos, revisar } = await repo.listarPorMes(mes);
+		return [...lancamentos.map((l) => l.paraDTO('2026-12-01').id), ...revisar.map((r) => r.id)];
+	};
+	expect(await ids(dez)).toEqual(['virada']);
+	expect(await ids(dez.proximo)).toEqual(['janeiro', 'janeiro sem valor']);
+});
+
+test.each([
+	['linha pela metade', lista([{ object: 'page', id: 'a' }])],
+	['mais páginas sem dizer quais', lista([pagina()], { has_more: true, next_cursor: null })]
+])('%s é erro, nunca um total parcial', async (_, corpo) => {
+	const { repo } = montar(() => ({ corpo }));
+	await expect(repo.listarPorMes(dez)).rejects.toMatchObject({ codigo: 'notion-fora' });
+});
+
+test('coluna opcional que a pessoa configurou precisa existir', async () => {
+	const { repo } = montar(() => ({ corpo: lista([]) }), {
+		config: '{"colunas":{"fixa":"Todo mês"}}'
+	});
+	await expect(repo.listarPorMes(dez)).rejects.toMatchObject({
+		codigo: 'tabela',
+		detalhe: 'Coluna "Todo mês" não encontrada'
+	});
 });
