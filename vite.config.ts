@@ -3,8 +3,11 @@ import { sveltekit } from '@sveltejs/kit/vite';
 import { svelteTesting } from '@testing-library/svelte/vite';
 import { defineConfig } from 'vitest/config';
 
-// O código do servidor é testado fora do navegador, como roda de verdade.
-const SERVIDOR = ['src/lib/{server,dominio}/**/*.test.ts', 'src/routes/api/**/*.test.ts'];
+// Tudo que não é tela é testado fora do navegador, como roda de verdade.
+const SERVIDOR = [
+	'src/lib/{server,dominio,pote,visual}/**/*.test.ts',
+	'src/routes/api/**/*.test.ts'
+];
 
 export default defineConfig({
 	plugins: [
