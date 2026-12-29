@@ -1,0 +1,64 @@
+/* O que vale para a página inteira. O resto do CSS mora em cada componente. */
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+
+:root {
+	color-scheme: light dark;
+}
+
+body {
+	margin: 0;
+	background: var(--bg);
+	color: var(--ink);
+	font:
+		400 17px/1.35 'Gabarito Variable',
+		system-ui,
+		sans-serif;
+	-webkit-text-size-adjust: 100%;
+	text-size-adjust: 100%;
+}
+
+button {
+	padding: 0;
+	border: 0;
+	background: none;
+	color: inherit;
+	font: inherit;
+	cursor: pointer;
+	touch-action: manipulation;
+}
+
+h1,
+h2,
+p,
+ul {
+	margin: 0;
+	padding: 0;
+	font: inherit;
+}
+
+ul {
+	list-style: none;
+}
+
+svg {
+	display: block;
+	flex: none;
+}
+
+:focus-visible {
+	outline: 3px solid var(--ink);
+	outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		transition-duration: 0.01s !important;
+		animation: none !important;
+	}
+}

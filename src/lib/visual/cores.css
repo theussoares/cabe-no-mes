@@ -1,0 +1,76 @@
+/* Paleta Chiclete. O teste visual.test.ts confere o contraste de cada par. */
+:root {
+	--bg: #ffc9dd;
+	--ink: #3b0823;
+	--soft: #74304f;
+	--line: #b0567d;
+	--pill: #fff4f8;
+	--bar: #3b0823;
+	--on-bar: #ffe3ee;
+	--on-bar-soft: #e9a9c4;
+	--btn: #ffc9dd;
+	--on-btn: #3b0823;
+	--sheet: #fff6fa;
+	--rule: #f4d5e2;
+
+	/* Vermelho é só para alerta. */
+	--bad: #a31905;
+	--alerta: #b51d08;
+	--on-alerta: #ffffff;
+	--on-alerta-soft: #ffe2dc;
+	--btn-alerta: #ffffff;
+	--on-btn-alerta: #8f1705;
+
+	/* Cada cor de bola: preenchimento, texto em cima dela e borda da prevista. */
+	--casa: #1733ff;
+	--comida: #fe7222;
+	--banco: #a707b2;
+	--saude: #18b46d;
+	--rua: #f6d32b;
+	--outro: #2bd1fe;
+	--renda: var(--ink);
+	--neutro: var(--pill);
+
+	--em-casa: #ffffff;
+	--em-comida: #3b0823;
+	--em-banco: #ffffff;
+	--em-saude: #3b0823;
+	--em-rua: #3b0823;
+	--em-outro: #3b0823;
+	--em-renda: var(--bg);
+	--em-neutro: var(--ink);
+
+	--borda-casa: #2633db;
+	--borda-comida: #c1522f;
+	--borda-banco: #960c9b;
+	--borda-saude: #478157;
+	--borda-rua: #976b38;
+	--borda-outro: #577898;
+	--borda-renda: var(--ink);
+	--borda-neutro: var(--line);
+}
+
+@media (prefers-color-scheme: dark) {
+	:root {
+		--bg: #2b0619;
+		--ink: #ffe3ee;
+		--soft: #dfa3bd;
+		--line: #a4577a;
+		--pill: #471230;
+		--bar: #ffc9dd;
+		--on-bar: #3b0823;
+		--on-bar-soft: #74304f;
+		--btn: #3b0823;
+		--on-btn: #ffe3ee;
+		--sheet: #390c24;
+		--rule: #5a2440;
+		--bad: #ff9a85;
+
+		--borda-casa: #345cff;
+		--borda-comida: #ff854e;
+		--borda-banco: #b640bc;
+		--borda-saude: #55bc80;
+		--borda-rua: #f7d65c;
+		--borda-outro: #64d5fc;
+	}
+}

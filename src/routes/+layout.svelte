@@ -1,4 +1,7 @@
 <script lang="ts">
+	import '@fontsource-variable/gabarito';
+	import '#lib/visual/cores.css';
+	import '#lib/visual/base.css';
 	import favicon from '#lib/assets/favicon.svg';
 	import type { LayoutProps } from './$types';
 

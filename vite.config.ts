@@ -32,6 +32,7 @@ export default defineConfig({
 				test: {
 					name: 'tela',
 					environment: 'jsdom',
+					setupFiles: 'src/lib/teste/preparar.ts',
 					include: ['src/**/*.test.ts'],
 					exclude: SERVIDOR
 				}
