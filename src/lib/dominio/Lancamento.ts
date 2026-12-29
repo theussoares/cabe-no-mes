@@ -54,6 +54,10 @@ export class Lancamento {
 		return this.#dados.data;
 	}
 
+	get mes(): MesReferencia {
+		return this.#dados.mes;
+	}
+
 	get fixa(): boolean {
 		return this.#dados.fixa;
 	}
