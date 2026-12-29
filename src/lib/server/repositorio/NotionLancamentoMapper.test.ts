@@ -1,9 +1,20 @@
 import type { PageObjectResponse } from '@notionhq/client';
-import { expect, test } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { Lancamento } from '#lib/dominio/Lancamento.ts';
 import { lerConfigNotion } from '#lib/server/configNotion.ts';
 import { NotionLancamentoMapper } from '#lib/server/repositorio/NotionLancamentoMapper.ts';
-import { data, marcado, numero, pagina, selecao, situacao, titulo } from '#lib/teste/notion.ts';
+import { MesReferencia } from '#lib/dominio/MesReferencia.ts';
+import {
+	daLigada,
+	data,
+	marcado,
+	numero,
+	pagina,
+	relacao,
+	selecao,
+	situacao,
+	titulo
+} from '#lib/teste/notion.ts';
 
 const mapper = new NotionLancamentoMapper(lerConfigNotion(''));
 
@@ -104,4 +115,62 @@ test.each([
 test('entrada tem ícone próprio', () => {
 	const l = converter(pagina({ Tipo: selecao('Entrada'), Reservado: marcado(true) }));
 	expect(l.paraDTO('2026-12-01')).toMatchObject({ tipo: 'entrada', icone: 'trabalho' });
+});
+
+describe('mês ligado a outra tabela', () => {
+	const ligado = new NotionLancamentoMapper(lerConfigNotion('{"colunas":{"mes":"Mês"}}'));
+	const meses = new Map([
+		['m-dez', MesReferencia.de('2026-12')],
+		['m-sem-data', null]
+	]);
+
+	test('vale o mês ligado, e não o da data', () => {
+		const linha = pagina({ Data: data('2027-01-05'), Mês: relacao('m-dez') });
+		expect(ligado.converter(linha, meses)).toMatchObject({ mes: { texto: '2026-12' } });
+	});
+
+	test('sem mês ligado, vale o da data', () => {
+		const linha = pagina({ Data: data('2027-01-05'), Mês: relacao() });
+		expect(ligado.converter(linha, meses)).toMatchObject({ mes: { texto: '2027-01' } });
+	});
+
+	test.each([
+		[relacao('m-dez', 'm-jan'), 'Ligada a mais de um mês'],
+		[relacao('m-sem-data'), 'O mês ligado a ela está sem data']
+	])('vai para revisar: %o', (Mês, motivo) => {
+		expect(ligado.converter(pagina({ Mês }), meses)).toMatchObject({ id: 'p1', motivo });
+	});
+});
+
+test.each([
+	[daLigada('Poupança'), { grupo: 'saude', icone: 'escudo' }],
+	[daLigada('Moradia'), { grupo: 'casa', icone: 'casa' }],
+	[daLigada(), { grupo: 'outro', icone: 'papel' }]
+])('categoria que vem da tabela ligada %o', (Área, esperado) => {
+	const comGrupo = new NotionLancamentoMapper(
+		lerConfigNotion(
+			'{"colunas":{"categoria":"Área"},"categorias":{"Moradia":"casa","Poupança":{"cor":"saude","icone":"escudo"}}}'
+		)
+	);
+	const l = converter(pagina({ Área, Descrição: titulo('Reserva') }), comGrupo);
+	expect(l.paraDTO('2026-12-01')).toMatchObject(esperado);
+});
+
+test('a palavra da descrição vence o ícone escolhido para a categoria', () => {
+	const comIcone = new NotionLancamentoMapper(
+		lerConfigNotion('{"categorias":{"Casa":{"cor":"casa","icone":"papel"}}}')
+	);
+	const l = converter(pagina({ Descrição: titulo('Aluguel') }), comIcone);
+	expect(l.paraDTO('2026-12-01')).toMatchObject({ grupo: 'casa', icone: 'casa' });
+});
+
+test.each([
+	[selecao('todo mês'), true],
+	[selecao('Manual'), false],
+	[selecao(null), false]
+])('conta fixa marcada por uma opção: %o', (Repete, fixa) => {
+	const porOpcao = new NotionLancamentoMapper(
+		lerConfigNotion('{"colunas":{"fixa":"Repete"},"opcoes":{"fixa":["Todo mês"]}}')
+	);
+	expect(converter(pagina({ Repete }), porOpcao).fixa).toBe(fixa);
 });

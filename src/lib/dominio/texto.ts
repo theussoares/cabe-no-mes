@@ -7,3 +7,9 @@ export function normalizar(texto: string): string {
 		.trim()
 		.replace(/\s+/g, ' ');
 }
+
+/** O nome sem a observação entre parênteses no fim: "Internet (vence 10/12)" vira "internet". */
+export function semObservacao(texto: string): string {
+	const nome = normalizar(texto);
+	return nome.replace(/\s*\([^()]*\)$/, '') || nome;
+}

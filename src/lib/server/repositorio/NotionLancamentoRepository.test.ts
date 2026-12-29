@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { MesReferencia } from '#lib/dominio/MesReferencia.ts';
 import { lerConfigNotion } from '#lib/server/configNotion.ts';
 import {
@@ -13,6 +13,7 @@ import {
 	notionFalso,
 	numero,
 	pagina,
+	relacao,
 	type Chamada
 } from '#lib/teste/notion.ts';
 
@@ -189,4 +190,146 @@ test('coluna opcional que a pessoa configurou precisa existir', async () => {
 		codigo: 'tabela',
 		detalhe: 'Coluna "Todo mês" não encontrada'
 	});
+});
+
+describe('mês ligado a outra tabela', () => {
+	const config = '{"colunas":{"mes":"Mês"}}';
+	const colunas = { 'Mês de referência': null, Mês: 'relation' };
+
+	const COLUNAS_DOS_MESES: Record<string, string> = { Nome: 'title', Início: 'date' };
+
+	/** Tabela de meses à parte, com a sua própria coluna de data. */
+	function montarLigado({
+		linhas = [] as unknown[],
+		meses = [
+			{ id: 'm-nov', properties: { Início: data('2026-11-30') } },
+			{ id: 'm-dez', properties: { Início: data('2026-12-01') } }
+		] as unknown[],
+		colunasDosMeses = COLUNAS_DOS_MESES
+	} = {}) {
+		const falso = notionFalso(({ metodo, url }) => {
+			const ligada = url.pathname.includes('ligada-');
+			if (metodo === 'GET' && !ligada) return { corpo: esquema(colunas) };
+			if (metodo === 'GET') {
+				const properties = Object.fromEntries(
+					Object.entries(colunasDosMeses).map(([name, type]) => [name, { id: name, name, type }])
+				);
+				return { corpo: { object: 'data_source', id: 'ligada-Mês', properties } };
+			}
+			if (!ligada) return { corpo: lista(linhas) };
+			return {
+				corpo: lista(
+					meses.map((m) => ({ object: 'page', url: 'https://notion.test/m', ...(m as object) }))
+				)
+			};
+		});
+		const repo = new NotionLancamentoRepository(
+			criarClienteNotion('chave-de-teste', falso.buscar),
+			'ds',
+			lerConfigNotion(config)
+		);
+		const consulta = (ligada: boolean) =>
+			falso.chamadas.find(
+				(c) => c.metodo === 'POST' && c.url.pathname.includes('ligada-') === ligada
+			);
+		return { repo, consulta, chamadas: falso.chamadas };
+	}
+
+	test('busca as linhas ligadas ao mês e as que têm data nele', async () => {
+		const { repo, consulta } = montarLigado();
+		await repo.listarPorMes(dez);
+		expect(consulta(true)?.url.searchParams.getAll('filter_properties')).toEqual(['Início']);
+		expect(consulta(false)?.corpo.filter).toEqual({
+			or: [
+				{ property: 'Mês', relation: { contains: 'm-dez' } },
+				{
+					and: [
+						{ property: 'Data', date: { on_or_after: '2026-11-30' } },
+						{ property: 'Data', date: { before: '2027-01-02' } }
+					]
+				},
+				{
+					and: [
+						{ property: 'Mês', relation: { is_empty: true } },
+						{ property: 'Data', date: { is_empty: true } }
+					]
+				}
+			]
+		});
+	});
+
+	test('soma pelo mês ligado e, sem ele, pela data', async () => {
+		const { repo } = montarLigado({
+			linhas: [
+				pagina({ Mês: relacao('m-dez'), Data: data('2027-01-05') }, 'ligada'),
+				pagina({ Mês: relacao(), Data: data('2026-12-10') }, 'pela data'),
+				pagina({ Mês: relacao(), Data: data('2027-01-01') }, 'folga do filtro'),
+				pagina({ Mês: relacao('m-nov'), Data: data('2026-12-02') }, 'de novembro'),
+				pagina({ Mês: relacao('apagado'), Data: data('2026-12-02') }, 'mês apagado'),
+				pagina({ Mês: relacao(), Data: data(null) }, 'sem nada')
+			]
+		});
+		const { lancamentos, revisar } = await repo.listarPorMes(dez);
+		expect(lancamentos.map((l) => l.paraDTO('2026-12-01').id)).toEqual(['ligada', 'pela data']);
+		expect(revisar.map((r) => [r.id, r.motivo])).toEqual([
+			['mês apagado', 'O mês ligado a ela não foi encontrado'],
+			['sem nada', 'Sem data']
+		]);
+	});
+
+	test('linha de um mês sem data não some: vai para revisar', async () => {
+		const { repo, consulta } = montarLigado({
+			meses: [{ id: 'm-vazio', properties: { Início: data(null) } }],
+			linhas: [pagina({ Mês: relacao('m-vazio') }, 'a')]
+		});
+		const { lancamentos, revisar } = await repo.listarPorMes(dez);
+		expect(JSON.stringify(consulta(false)?.corpo.filter)).toContain('"contains":"m-vazio"');
+		expect(lancamentos).toHaveLength(0);
+		expect(revisar[0]).toMatchObject({ id: 'a', motivo: 'O mês ligado a ela está sem data' });
+	});
+
+	test.each<[Record<string, string>]>([
+		[{ Nome: 'title' }],
+		[{ Nome: 'title', Início: 'date', Fim: 'date' }]
+	])('a tabela ligada precisa de uma só coluna de data: %o', async (colunasDosMeses) => {
+		const { repo, consulta } = montarLigado({ colunasDosMeses });
+		await expect(repo.listarPorMes(dez)).rejects.toMatchObject({
+			codigo: 'tabela',
+			detalhe: 'A tabela ligada à coluna "Mês" precisa ter uma só coluna de data'
+		});
+		expect(consulta(false)).toBeUndefined();
+	});
+
+	test('sem acesso à tabela ligada, o erro diz qual é', async () => {
+		const falso = notionFalso(({ url }) =>
+			url.pathname.includes('ligada-')
+				? erroNotion(404, 'object_not_found')
+				: { corpo: esquema(colunas) }
+		);
+		const repo = new NotionLancamentoRepository(
+			criarClienteNotion('chave-de-teste', falso.buscar),
+			'ds',
+			lerConfigNotion(config)
+		);
+		await expect(repo.listarPorMes(dez)).rejects.toMatchObject({
+			codigo: 'tabela',
+			detalhe: 'O app não consegue ler a tabela ligada à coluna "Mês"'
+		});
+	});
+
+	test('dois meses pedidos juntos leem a estrutura uma vez só', async () => {
+		const { repo, chamadas } = montarLigado();
+		await Promise.all([repo.listarPorMes(dez), repo.listarPorMes(dez.proximo)]);
+		expect(chamadas.filter((c) => c.metodo === 'GET')).toHaveLength(2);
+	});
+});
+
+test('aceita categoria de tabela ligada e conta fixa por opção', async () => {
+	const { repo, consultas } = montar(() => ({ corpo: lista([]) }), {
+		colunas: { Área: 'rollup', Repete: 'select' },
+		config: '{"colunas":{"categoria":"Área","fixa":"Repete"}}'
+	});
+	await repo.listarPorMes(dez);
+	const pedidas = consultas()[0].url.searchParams.getAll('filter_properties');
+	expect(pedidas).toEqual(expect.arrayContaining(['Área', 'Repete']));
 });

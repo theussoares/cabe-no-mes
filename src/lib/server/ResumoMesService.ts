@@ -2,7 +2,7 @@ import type { MesResposta } from '#lib/contrato.ts';
 import { hojeEmSaoPaulo } from '#lib/dominio/datas.ts';
 import { MesReferencia } from '#lib/dominio/MesReferencia.ts';
 import { ResumoMes } from '#lib/dominio/ResumoMes.ts';
-import { normalizar } from '#lib/dominio/texto.ts';
+import { normalizar, semObservacao } from '#lib/dominio/texto.ts';
 import type {
 	LancamentoRepository,
 	LancamentosDoMes
@@ -44,18 +44,26 @@ export class ResumoMesService {
 	}
 
 	#fixasFaltando(atual: LancamentosDoMes, proximo: LancamentosDoMes): string[] {
-		// Linha em "revisar" conta como presente: ela existe, só está incompleta.
-		const vistos = new Set(
-			[...proximo.lancamentos.filter((l) => l.tipo === 'saida'), ...proximo.revisar].map((l) =>
-				normalizar(l.descricao)
-			)
-		);
-		const faltando: string[] = [];
+		const fixas = new Map<string, string>();
 		for (const { tipo, fixa, descricao } of atual.lancamentos) {
-			const chave = normalizar(descricao);
-			if (tipo !== 'saida' || !fixa || vistos.has(chave)) continue;
-			vistos.add(chave);
-			faltando.push(descricao);
+			const nome = normalizar(descricao);
+			if (tipo === 'saida' && fixa && !fixas.has(nome)) fixas.set(nome, descricao);
+		}
+		// Linha em "revisar" conta como presente: ela existe, só está incompleta.
+		const lancadas = [
+			...proximo.lancamentos.filter((l) => l.tipo === 'saida'),
+			...proximo.revisar
+		].map((l) => l.descricao);
+
+		// Primeiro os nomes iguais; o que sobra, sem a observação. Cada linha responde por uma conta
+		// só: assim "Plano (A)" lançado não esconde a falta de "Plano (B)".
+		let faltando = [...fixas.values()];
+		for (const nome of [normalizar, semObservacao]) {
+			faltando = faltando.filter((conta) => {
+				const posicao = lancadas.findIndex((l) => nome(l) === nome(conta));
+				if (posicao >= 0) lancadas.splice(posicao, 1);
+				return posicao < 0;
+			});
 		}
 		return faltando;
 	}

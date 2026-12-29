@@ -21,6 +21,9 @@ export type NomeIcone =
 	| 'trabalho'
 	| 'mais';
 
+/** Como mostrar uma categoria: só a cor, ou a cor com um ícone próprio. */
+export type AparenciaCategoria = Grupo | { cor: Grupo; icone: NomeIcone };
+
 export interface LancamentoDTO {
 	id: string;
 	descricao: string;

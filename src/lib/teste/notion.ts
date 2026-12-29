@@ -9,6 +9,16 @@ export const numero = (number: number | null) => ({ type: 'number', number });
 export const selecao = (name: string | null) => ({ type: 'select', select: name && { name } });
 export const situacao = (name: string | null) => ({ type: 'status', status: name && { name } });
 export const data = (start: string | null) => ({ type: 'date', date: start && { start } });
+export const relacao = (...ids: string[]) => ({
+	type: 'relation',
+	relation: ids.map((id) => ({ id })),
+	has_more: false
+});
+/** Rollup que mostra a seleção da linha ligada. */
+export const daLigada = (...nomes: string[]) => ({
+	type: 'rollup',
+	rollup: { type: 'array', function: 'show_original', array: nomes.map(selecao) }
+});
 export const marcado = (checkbox: boolean) => ({ type: 'checkbox', checkbox });
 
 export function pagina(propriedades: Record<string, unknown> = {}, id = 'p1'): PageObjectResponse {
@@ -60,7 +70,9 @@ export function esquema(
 			.filter(([, type]) => type !== null)
 			.map(([name, type]) => {
 				const options = listas[name]?.map((opcao) => ({ id: opcao, name: opcao }));
-				return [name, { id: name, name, type, ...(options && { [type as string]: { options } }) }];
+				const detalhe =
+					type === 'relation' ? { data_source_id: `ligada-${name}` } : options && { options };
+				return [name, { id: name, name, type, ...(detalhe && { [type as string]: detalhe }) }];
 			})
 	);
 	return { object: 'data_source', id: 'ds', properties };

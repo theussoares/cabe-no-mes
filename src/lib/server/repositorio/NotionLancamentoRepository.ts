@@ -11,18 +11,35 @@ import {
 import type { CodigoErro, RevisarDTO } from '#lib/contrato.ts';
 import { Lancamento } from '#lib/dominio/Lancamento.ts';
 import { somarDias } from '#lib/dominio/datas.ts';
-import type { MesReferencia } from '#lib/dominio/MesReferencia.ts';
+import { MesReferencia } from '#lib/dominio/MesReferencia.ts';
 import { colunaConfigurada, type Campo, type ConfigNotion } from '#lib/server/configNotion.ts';
 import { FonteError } from '#lib/server/erros.ts';
 import type {
 	LancamentoRepository,
 	LancamentosDoMes
 } from '#lib/server/repositorio/LancamentoRepository.ts';
-import { NotionLancamentoMapper } from '#lib/server/repositorio/NotionLancamentoMapper.ts';
+import {
+	dia,
+	NotionLancamentoMapper,
+	type MesesLigados
+} from '#lib/server/repositorio/NotionLancamentoMapper.ts';
+
+type Esquema = Pick<DataSourceObjectResponse, 'properties'>;
+
+/** O que não muda de um mês para o outro. */
+interface Estrutura {
+	colunas: string[];
+	/** Só quando a coluna de mês aponta para outra tabela. */
+	meses: MesesLigados | null;
+}
 
 const SELECAO = { tipos: ['select', 'status'], nome: 'seleção' };
 const DATA = { tipos: ['date'], nome: 'data' };
 const CAIXA = { tipos: ['checkbox'], nome: 'caixa de marcar' };
+const CAIXA_OU_SELECAO = {
+	tipos: [...CAIXA.tipos, ...SELECAO.tipos],
+	nome: 'caixa de marcar ou seleção'
+};
 
 const REGRAS: Record<Campo, { tipos: string[]; nome: string; opcional?: true }> = {
 	descricao: { tipos: ['title'], nome: 'título' },
@@ -30,9 +47,9 @@ const REGRAS: Record<Campo, { tipos: string[]; nome: string; opcional?: true }> 
 	tipo: SELECAO,
 	status: SELECAO,
 	data: DATA,
-	mes: DATA,
-	categoria: { ...SELECAO, opcional: true },
-	fixa: { ...CAIXA, opcional: true },
+	mes: { tipos: ['date', 'relation'], nome: 'data ou relação' },
+	categoria: { tipos: [...SELECAO.tipos, 'rollup'], nome: SELECAO.nome, opcional: true },
+	fixa: { ...CAIXA_OU_SELECAO, opcional: true },
 	reservado: { ...CAIXA, opcional: true }
 };
 
@@ -58,7 +75,7 @@ export function criarClienteNotion(token: string, fetchFn: typeof fetch = fetch)
 
 /** Compara a tabela da pessoa com o que o app espera. */
 export function conferirColunas(
-	esquema: Pick<DataSourceObjectResponse, 'properties'>,
+	esquema: Esquema,
 	config: ConfigNotion
 ): { existentes: string[]; problemas: string[]; ausentes: Campo[] } {
 	const existentes: string[] = [];
@@ -82,6 +99,19 @@ export function conferirColunas(
 	return { existentes, problemas, ausentes };
 }
 
+/** Id da tabela de meses, quando a coluna de mês é uma relação. */
+export function tabelaDeMeses({ properties }: Esquema, { colunas }: ConfigNotion): string | null {
+	const { mes } = colunas;
+	const coluna = mes !== null && Object.hasOwn(properties, mes) ? properties[mes] : null;
+	return coluna?.type === 'relation' ? coluna.relation.data_source_id : null;
+}
+
+/** A coluna que diz qual é o mês, na tabela de meses. Com duas, não dá para saber qual vale. */
+export function colunaDeData({ properties }: Esquema): string | null {
+	const datas = Object.keys(properties).filter((nome) => properties[nome].type === 'date');
+	return datas.length === 1 ? datas[0] : null;
+}
+
 export function traduzirErroNotion(erro: unknown): FonteError {
 	if (erro instanceof FonteError) return erro;
 	return new FonteError((isNotionClientError(erro) && CODIGOS[erro.code]) || 'notion-fora');
@@ -93,6 +123,7 @@ export class NotionLancamentoRepository implements LancamentoRepository {
 	readonly #dataSourceId: string;
 	readonly #config: ConfigNotion;
 	readonly #mapper: NotionLancamentoMapper;
+	#estrutura: Promise<Estrutura> | undefined;
 
 	constructor(cliente: Client, dataSourceId: string, config: ConfigNotion) {
 		this.#cliente = cliente;
@@ -103,43 +134,97 @@ export class NotionLancamentoRepository implements LancamentoRepository {
 
 	async listarPorMes(mes: MesReferencia): Promise<LancamentosDoMes> {
 		try {
-			const colunas = await this.#colunas();
-			const property = this.#config.colunas.mes ?? this.#config.colunas.data;
-			const [doMes, semMes] = await Promise.all([
-				// Um dia de folga de cada lado: o Notion pode comparar a hora em outro fuso.
-				this.#consultar(colunas, {
-					and: [
-						{ property, date: { on_or_after: somarDias(mes.primeiroDia, -1) } },
-						{ property, date: { before: somarDias(mes.proximo.primeiroDia, 1) } }
-					]
-				}),
-				this.#consultar(colunas, { property, date: { is_empty: true } })
-			]);
-			const deste = doMes.filter((p) => this.#mapper.mesDe(p)?.igual(mes) ?? true);
-			return this.#separar([...deste, ...semMes]);
+			// Dois meses pedidos juntos aproveitam a mesma leitura.
+			this.#estrutura ??= this.#lerEstrutura();
+			const { colunas, meses } = await this.#estrutura;
+			const respostas = await Promise.all(
+				this.#filtros(mes, meses).map((filtro) =>
+					this.#consultar(this.#dataSourceId, colunas, filtro)
+				)
+			);
+			// Sem saber o mês, a linha fica: ela vai para a revisão, e não some calada.
+			const deste = respostas
+				.flat()
+				.filter((p) => this.#mapper.mesDe(p, meses ?? undefined)?.igual(mes) ?? true);
+			return this.#separar(deste, meses ?? undefined);
 		} catch (erro) {
 			throw traduzirErroNotion(erro);
 		}
 	}
 
-	async #colunas(): Promise<string[]> {
+	#filtros(mes: MesReferencia, meses: MesesLigados | null): QueryDataSourceFilter[] {
+		const { data, mes: colunaMes } = this.#config.colunas;
+		// Um dia de folga de cada lado: o Notion pode comparar a hora em outro fuso.
+		const noMes = (property: string) => ({
+			and: [
+				{ property, date: { on_or_after: somarDias(mes.primeiroDia, -1) } },
+				{ property, date: { before: somarDias(mes.proximo.primeiroDia, 1) } }
+			]
+		});
+		if (colunaMes === null || !meses) {
+			const property = colunaMes ?? data;
+			return [noMes(property), { property, date: { is_empty: true } }];
+		}
+		// Página de mês sem data pode ser deste mês: as linhas dela também precisam aparecer.
+		const ligadas = [...meses]
+			.filter(([, ligado]) => ligado?.igual(mes) ?? true)
+			.map(([id]) => ({ property: colunaMes, relation: { contains: id } }));
+		return [
+			{
+				or: [
+					...ligadas,
+					noMes(data),
+					{
+						and: [
+							{ property: colunaMes, relation: { is_empty: true } },
+							{ property: data, date: { is_empty: true } }
+						]
+					}
+				]
+			}
+		];
+	}
+
+	async #lerEstrutura(): Promise<Estrutura> {
 		const esquema = await this.#cliente.dataSources.retrieve({
 			data_source_id: this.#dataSourceId
 		});
 		const { existentes, problemas } = conferirColunas(esquema, this.#config);
 		if (problemas.length > 0) throw new FonteError('tabela', problemas[0]);
-		return existentes;
+		const ligada = tabelaDeMeses(esquema, this.#config);
+		return { colunas: existentes, meses: ligada ? await this.#lerMeses(ligada) : null };
+	}
+
+	async #lerMeses(dataSourceId: string): Promise<MesesLigados> {
+		const nome = `tabela ligada à coluna "${this.#config.colunas.mes}"`;
+		const esquema = await this.#cliente.dataSources
+			.retrieve({ data_source_id: dataSourceId })
+			.catch((erro: unknown) => {
+				const traduzido = traduzirErroNotion(erro);
+				if (traduzido.codigo !== 'tabela') throw traduzido;
+				throw new FonteError('tabela', `O app não consegue ler a ${nome}`);
+			});
+		const coluna = colunaDeData(esquema);
+		if (!coluna) throw new FonteError('tabela', `A ${nome} precisa ter uma só coluna de data`);
+		const paginas = await this.#consultar(dataSourceId, [coluna]);
+		return new Map(
+			paginas.map((p) => {
+				const inicio = dia(p.properties[coluna]);
+				return [p.id, inicio ? MesReferencia.doDia(inicio) : null];
+			})
+		);
 	}
 
 	async #consultar(
+		dataSourceId: string,
 		colunas: string[],
-		filter: QueryDataSourceFilter
+		filter?: QueryDataSourceFilter
 	): Promise<PageObjectResponse[]> {
 		const paginas: PageObjectResponse[] = [];
 		let cursor: string | undefined;
 		do {
 			const resposta = await this.#cliente.dataSources.query({
-				data_source_id: this.#dataSourceId,
+				data_source_id: dataSourceId,
 				filter_properties: colunas,
 				page_size: 100,
 				filter,
@@ -158,13 +243,13 @@ export class NotionLancamentoRepository implements LancamentoRepository {
 		return paginas;
 	}
 
-	#separar(paginas: PageObjectResponse[]): LancamentosDoMes {
+	#separar(paginas: PageObjectResponse[], meses?: MesesLigados): LancamentosDoMes {
 		// Se a tabela mudar durante a leitura, a mesma linha pode vir em duas páginas.
 		const unicas = new Map(paginas.map((p) => [p.id, p]));
 		const lancamentos: Lancamento[] = [];
 		const revisar: RevisarDTO[] = [];
 		for (const pagina of unicas.values()) {
-			const resultado = this.#mapper.converter(pagina);
+			const resultado = this.#mapper.converter(pagina, meses);
 			if (resultado instanceof Lancamento) lancamentos.push(resultado);
 			else revisar.push(resultado);
 		}

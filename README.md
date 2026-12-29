@@ -137,8 +137,22 @@ NOTION_CONFIG={"colunas":{"valor":"Preço","status":"Situação"},"opcoes":{"pag
 ```
 
 - `colunas`: `descricao`, `valor`, `tipo`, `status`, `data`, `mes`, `categoria`, `fixa`, `reservado`. Se a sua tabela não tem mês de referência, use `"mes":null`, e vale o mês da Data.
-- `opcoes`: `entrada`, `saida`, `previsto`, `pago`. Cada uma aceita uma lista de nomes.
-- `categorias`: o nome da sua categoria e a cor dela: `casa`, `comida`, `banco`, `saude`, `rua` ou `outro`.
+- `opcoes`: `entrada`, `saida`, `previsto`, `pago`, `fixa`. Cada uma aceita uma lista de nomes.
+- `categorias`: o nome da sua categoria e a cor dela: `casa`, `comida`, `banco`, `saude`, `rua` ou `outro`. Para escolher também o ícone, use `{"cor":"rua","icone":"presente"}`. Se errar o nome do ícone, `/conferir` mostra a lista.
+
+### Tabelas ligadas
+
+Funciona também quando o mês e a categoria ficam em outras tabelas, ligadas por relação:
+
+```text
+NOTION_CONFIG={"colunas":{"mes":"Mês","categoria":"Área","fixa":"Repete"},"opcoes":{"fixa":["Todo mês"]},"categorias":{"Moradia":"casa","Lazer":{"cor":"rua","icone":"presente"}}}
+```
+
+- **Mês:** a coluna pode ser uma relação com uma tabela de meses. Essa tabela precisa ter **uma só** coluna de data, com um dia de cada mês. Linha sem mês ligado usa o mês da Data. Linha ligada a dois meses não entra na soma e aparece em "Ver".
+- **Categoria:** pode ser um rollup que mostra uma seleção da tabela ligada.
+- **Conta fixa:** pode ser uma seleção. Diga em `opcoes.fixa` quais opções marcam uma conta fixa.
+
+Adicione a conexão do app também nas tabelas ligadas. Sem isso, o app não consegue ler o mês nem a categoria.
 
 ## Cuidados
 
@@ -148,15 +162,16 @@ NOTION_CONFIG={"colunas":{"valor":"Preço","status":"Situação"},"opcoes":{"pag
 
 ## Problemas comuns
 
-| O que aparece                        | O que fazer                                                               |
-| ------------------------------------ | ------------------------------------------------------------------------- |
-| Acesso não autorizado                | O login não está ligado, ou `ACCESS_DOMINIO` e `ACCESS_AUD` não conferem  |
-| Falta ajustar a conexão com o Notion | Abra `/conferir` e siga a ajuda                                           |
-| Sua entrada expirou                  | Toque em "Entrar de novo"                                                 |
-| 1 conta fora do total                | Toque em "Ver": a lista diz qual linha está incompleta e o que falta nela |
-| Uma conta nova não apareceu          | Veja no Notion se o Mês de referência está no mês certo                   |
-| Sem atualizar desde…                 | O app não conseguiu buscar agora; os números são os da hora indicada      |
-| Falta conta fixa e o app não avisa   | Abra `/conferir`: a coluna Conta fixa pode estar com outro nome           |
+| O que aparece                                      | O que fazer                                                                                   |
+| -------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Acesso não autorizado                              | O login não está ligado, ou `ACCESS_DOMINIO` e `ACCESS_AUD` não conferem                      |
+| Falta ajustar a conexão com o Notion               | Abra `/conferir` e siga a ajuda                                                               |
+| Sua entrada expirou                                | Toque em "Entrar de novo"                                                                     |
+| 1 conta fora do total                              | Toque em "Ver": a lista diz qual linha está incompleta e o que falta nela                     |
+| Uma conta nova não apareceu                        | Veja no Notion se o Mês de referência está no mês certo                                       |
+| Sem atualizar desde…                               | O app não conseguiu buscar agora; os números são os da hora indicada                          |
+| O app avisa que falta uma conta fixa que já lancei | O nome precisa ser o mesmo nos dois meses. Só a observação entre parênteses no fim pode mudar |
+| Falta conta fixa e o app não avisa                 | Abra `/conferir`: a coluna Conta fixa pode estar com outro nome                               |
 
 ## Como é feito
 

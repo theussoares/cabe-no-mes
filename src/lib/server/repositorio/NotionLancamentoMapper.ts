@@ -10,6 +10,11 @@ import { aparencia } from '#lib/visual/aparencia.ts';
 
 type Propriedade = PageObjectResponse['properties'][string];
 
+/** Meses de uma tabela ligada, pelo id da página. `null`: a página existe, mas está sem data. */
+export type MesesLigados = ReadonlyMap<string, MesReferencia | null>;
+
+const SEM_LIGACAO: MesesLigados = new Map();
+
 /** Transforma uma linha do Notion em `Lancamento`, ou diz por que ela precisa de revisão. */
 export class NotionLancamentoMapper {
 	readonly #config: ConfigNotion;
@@ -18,10 +23,28 @@ export class NotionLancamentoMapper {
 		this.#config = config;
 	}
 
-	/** Mês a que a linha pertence, no fuso de São Paulo. */
-	mesDe(pagina: PageObjectResponse): MesReferencia | null {
-		const diaDoMes = dia(this.#ler(pagina, this.#config.colunas.mes === null ? 'data' : 'mes'));
-		return diaDoMes ? MesReferencia.doDia(diaDoMes) : null;
+	/** Mês a que a linha pertence, no fuso de São Paulo. `null` quando não dá para saber. */
+	mesDe(pagina: PageObjectResponse, meses = SEM_LIGACAO): MesReferencia | null {
+		const mes = this.#mes(pagina, meses);
+		return typeof mes === 'string' ? null : mes;
+	}
+
+	/** O mês da linha, ou o motivo de não ter um. */
+	#mes(pagina: PageObjectResponse, meses: MesesLigados): MesReferencia | string {
+		const coluna = this.#ler(pagina, 'mes');
+		let fonte = this.#config.colunas.mes === null ? this.#ler(pagina, 'data') : coluna;
+		if (coluna?.type === 'relation') {
+			// Escolher um dos meses, ou somar nos dois, daria um total errado.
+			if (coluna.relation.length > 1) return 'Ligada a mais de um mês';
+			if (coluna.relation.length === 1) {
+				const ligado = meses.get(coluna.relation[0].id);
+				if (ligado === undefined) return 'O mês ligado a ela não foi encontrado';
+				return ligado ?? 'O mês ligado a ela está sem data';
+			}
+			fonte = this.#ler(pagina, 'data');
+		}
+		const diaDoMes = dia(fonte);
+		return diaDoMes ? MesReferencia.doDia(diaDoMes) : 'Sem mês de referência';
 	}
 
 	#ler(pagina: PageObjectResponse, campo: Campo): Propriedade | undefined {
@@ -29,7 +52,7 @@ export class NotionLancamentoMapper {
 		return coluna === null ? undefined : pagina.properties[coluna];
 	}
 
-	converter(pagina: PageObjectResponse): Lancamento | RevisarDTO {
+	converter(pagina: PageObjectResponse, meses = SEM_LIGACAO): Lancamento | RevisarDTO {
 		const { opcoes, categorias } = this.#config;
 		const ler = (campo: Campo) => this.#ler(pagina, campo);
 
@@ -57,8 +80,8 @@ export class NotionLancamentoMapper {
 
 		const data = dia(ler('data'));
 		if (!data) return revisar('Sem data');
-		const mes = this.mesDe(pagina);
-		if (!mes) return revisar('Sem mês de referência');
+		const mes = this.#mes(pagina, meses);
+		if (typeof mes === 'string') return revisar(mes);
 
 		const { grupo, icone } = aparencia(opcao(ler('categoria')), descricao, categorias);
 		return new Lancamento({
@@ -69,7 +92,7 @@ export class NotionLancamentoMapper {
 			pago,
 			data,
 			mes,
-			fixa: marcada(ler('fixa')),
+			fixa: marcada(ler('fixa')) || contem(opcoes.fixa, opcao(ler('fixa'))),
 			reservado: marcada(ler('reservado')),
 			grupo,
 			icone: entrada ? 'trabalho' : icone
@@ -90,13 +113,20 @@ function numero(p: Propriedade | undefined): number | null {
 	return p?.type === 'number' ? p.number : null;
 }
 
-function opcao(p: Propriedade | undefined): string | null {
+type Item = Extract<Extract<Propriedade, { type: 'rollup' }>['rollup'], { type: 'array' }>['array'];
+
+function opcao(p: Propriedade | Item[number] | undefined): string | null {
 	if (p?.type === 'select') return p.select?.name ?? null;
 	if (p?.type === 'status') return p.status?.name ?? null;
+	// Rollup que mostra a seleção da linha ligada. Com mais de uma, vale a primeira.
+	if (p?.type === 'rollup' && 'rollup' in p && p.rollup.type === 'array') {
+		return opcao(p.rollup.array[0]);
+	}
 	return null;
 }
 
-function dia(p: Propriedade | undefined): string | null {
+/** Dia de uma coluna de data, no fuso de São Paulo. */
+export function dia(p: Propriedade | undefined): string | null {
 	return p?.type === 'date' && p.date ? diaEmSaoPaulo(p.date.start) : null;
 }
 

@@ -16,6 +16,9 @@ test('junta o que mudou com o padrão', () => {
 		Lazer: 'rua',
 		Casa: 'casa'
 	});
+	expect(
+		lerConfigNotion('{"categorias":{"Presentes":{"cor":"rua","icone":"presente"}}}').categorias
+	).toMatchObject({ Presentes: { cor: 'rua', icone: 'presente' } });
 });
 
 test.each([
@@ -27,7 +30,11 @@ test.each([
 	['{"colunas":{"valor":" "}}', '"valor"'],
 	['{"opcoes":{"pago":"Pago"}}', '"pago"'],
 	['{"opcoes":{"pago":[]}}', '"pago"'],
-	['{"categorias":{"Lazer":"praia"}}', '"Lazer"']
+	['{"opcoes":{"fixa":[]}}', '"fixa"'],
+	['{"categorias":{"Lazer":"praia"}}', '"Lazer"'],
+	['{"categorias":{"Lazer":{"cor":"rua"}}}', '"Lazer"'],
+	['{"categorias":{"Lazer":{"cor":"praia","icone":"carro"}}}', '"Lazer"'],
+	['{"categorias":{"Lazer":{"cor":"rua","icone":"prancha"}}}', 'presente']
 ])('recusa o engano em %s e diz onde está', (json, trecho) => {
 	expect(() => lerConfigNotion(json)).toThrow(ConfigInvalidaError);
 	expect(() => lerConfigNotion(json)).toThrow(trecho);

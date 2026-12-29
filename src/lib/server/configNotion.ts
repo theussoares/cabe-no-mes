@@ -1,4 +1,5 @@
-import type { Grupo } from '#lib/contrato.ts';
+import type { AparenciaCategoria, Grupo, NomeIcone } from '#lib/contrato.ts';
+import { ICONES } from '#lib/visual/icones.ts';
 
 export type Campo =
 	'descricao' | 'valor' | 'tipo' | 'status' | 'data' | 'mes' | 'categoria' | 'fixa' | 'reservado';
@@ -6,8 +7,15 @@ export type Campo =
 export interface ConfigNotion {
 	/** Nome de cada coluna na tabela. `mes: null` quer dizer que a tabela não tem essa coluna. */
 	colunas: Record<Exclude<Campo, 'mes'>, string> & { mes: string | null };
-	opcoes: { entrada: string[]; saida: string[]; previsto: string[]; pago: string[] };
-	categorias: Record<string, Grupo>;
+	opcoes: {
+		entrada: string[];
+		saida: string[];
+		previsto: string[];
+		pago: string[];
+		/** Só vale quando a coluna de conta fixa é uma seleção, e não uma caixa de marcar. */
+		fixa: string[];
+	};
+	categorias: Record<string, AparenciaCategoria>;
 }
 
 export class ConfigInvalidaError extends Error {
@@ -29,7 +37,13 @@ const PADRAO: ConfigNotion = {
 		fixa: 'Conta fixa',
 		reservado: 'Reservado'
 	},
-	opcoes: { entrada: ['Entrada'], saida: ['Saída'], previsto: ['Previsto'], pago: ['Pago'] },
+	opcoes: {
+		entrada: ['Entrada'],
+		saida: ['Saída'],
+		previsto: ['Previsto'],
+		pago: ['Pago'],
+		fixa: ['Fixa', 'Recorrente']
+	},
 	categorias: {
 		Casa: 'casa',
 		Comida: 'comida',
@@ -46,10 +60,18 @@ export function colunaConfigurada({ colunas }: ConfigNotion, campo: Campo): bool
 }
 
 const GRUPOS: readonly unknown[] = Object.values(PADRAO.categorias);
+const NOMES_ICONES: readonly unknown[] = Object.keys(ICONES);
 
 const ehTexto = (v: unknown): v is string => typeof v === 'string' && v.trim() !== '';
 const ehLista = (v: unknown): v is string[] => Array.isArray(v) && v.length > 0 && v.every(ehTexto);
 const ehGrupo = (v: unknown): v is Grupo => GRUPOS.includes(v);
+const ehIcone = (v: unknown): v is NomeIcone => NOMES_ICONES.includes(v);
+
+function ehAparencia(v: unknown): v is AparenciaCategoria {
+	if (ehGrupo(v)) return true;
+	if (typeof v !== 'object' || v === null || Object.keys(v).length !== 2) return false;
+	return 'cor' in v && ehGrupo(v.cor) && 'icone' in v && ehIcone(v.icone);
+}
 
 /** Lê o JSON com o que muda na tabela da pessoa. Vazio vale o padrão. */
 export function lerConfigNotion(json: string): ConfigNotion {
@@ -69,12 +91,16 @@ export function lerConfigNotion(json: string): ConfigNotion {
 		'precisa do nome da coluna'
 	);
 	conferir(opcoes, ehLista, 'precisa de uma lista de textos');
-	conferir(categorias, ehGrupo, `precisa ser um destes: ${GRUPOS.join(', ')}`);
+	conferir(
+		categorias,
+		ehAparencia,
+		`precisa ser uma cor (${GRUPOS.join(', ')}) ou {"cor":"…","icone":"…"}, com um destes ícones: ${NOMES_ICONES.join(', ')}`
+	);
 
 	return {
 		colunas: { ...PADRAO.colunas, ...colunas },
 		opcoes: { ...PADRAO.opcoes, ...opcoes },
-		categorias: { ...PADRAO.categorias, ...(categorias as Record<string, Grupo>) }
+		categorias: { ...PADRAO.categorias, ...(categorias as Record<string, AparenciaCategoria>) }
 	};
 }
 

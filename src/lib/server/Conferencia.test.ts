@@ -20,6 +20,9 @@ function criar(
 	return { conferencia, chamadas };
 }
 
+const soTipos = (colunas: Record<string, string>) =>
+	Object.fromEntries(Object.entries(colunas).map(([name, type]) => [name, { name, type }]));
+
 test('tudo certo', async () => {
 	const { conferencia, chamadas } = criar();
 	const itens = await conferencia.verificar();
@@ -57,6 +60,12 @@ test('coluna opcional pode faltar, mas a página diz o que se perde', async () =
 	expect(item).toMatchObject({ ausente: true });
 	expect(item?.ajuda).toContain('conta fixa que falta');
 	expect(item?.ajuda).toContain('NOTION_CONFIG');
+});
+
+test('sem a coluna de categoria, a página diz o que muda na tela', async () => {
+	const { conferencia } = criar(() => ({ corpo: esquema({ Categoria: null }) }));
+	const item = (await conferencia.verificar()).find((i) => i.nome === 'Coluna Categoria');
+	expect(item?.ajuda).toContain('todas as bolas de despesa ficam da mesma cor');
 });
 
 test('chave errada para na chave e não a mostra', async () => {
@@ -124,4 +133,46 @@ test('coluna opcional configurada e ausente é falta', async () => {
 	const { conferencia } = criar(undefined, { configJson: '{"colunas":{"fixa":"Todo mês"}}' });
 	const item = (await conferencia.verificar()).find((i) => i.nome === 'Coluna Todo mês');
 	expect(item).toMatchObject({ ok: false, ajuda: expect.stringContaining('Todo mês') as string });
+});
+
+test.each([
+	[{ Início: 'date' }, true, ''],
+	[{ Nome: 'title' }, false, 'uma só coluna de data']
+])('mês em outra tabela: confere também a tabela ligada %o', async (colunasDosMeses, ok, ajuda) => {
+	const { conferencia, chamadas } = criar(
+		({ url }) =>
+			url.pathname.includes('ligada-')
+				? { corpo: { properties: soTipos(colunasDosMeses) } }
+				: { corpo: esquema({ Mês: 'relation' }) },
+		{ configJson: '{"colunas":{"mes":"Mês"}}' }
+	);
+	const item = (await conferencia.verificar()).find((i) => i.nome === 'Tabela ligada à coluna Mês');
+	expect(item?.ok).toBe(ok);
+	expect(item?.ajuda ?? '').toContain(ajuda);
+	expect(chamadas.map((c) => c.metodo)).toEqual(['GET', 'GET']);
+});
+
+test('tabela ligada sem acesso diz como liberar', async () => {
+	const { conferencia } = criar(
+		({ url }) =>
+			url.pathname.includes('ligada-')
+				? erroNotion(404, 'object_not_found')
+				: { corpo: esquema({ Mês: 'relation' }) },
+		{ configJson: '{"colunas":{"mes":"Mês"}}' }
+	);
+	const item = (await conferencia.verificar()).find((i) => i.nome === 'Tabela ligada à coluna Mês');
+	expect(item).toMatchObject({ ok: false, ajuda: expect.stringContaining('Conexões') as string });
+});
+
+test.each([
+	[['Manual', 'Todo mês'], true],
+	[['Manual'], false]
+])('conta fixa por opção: a coluna com %o', async (opcoes, ok) => {
+	const { conferencia } = criar(
+		() => ({ corpo: esquema({ Repete: 'select' }, { Repete: opcoes }) }),
+		{ configJson: '{"colunas":{"fixa":"Repete"},"opcoes":{"fixa":["Todo mês"]}}' }
+	);
+	const item = (await conferencia.verificar()).find((i) => i.nome === 'Opção de conta fixa');
+	expect(item?.ok).toBe(ok);
+	if (!ok) expect(item?.ajuda).toContain('"Todo mês" na coluna "Repete"');
 });

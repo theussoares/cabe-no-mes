@@ -74,6 +74,36 @@ test('avisa fixa que falta no próximo mês, sem se confundir com acento', async
 	expect(await faltando('2026-12')).toEqual([]);
 });
 
+test('a observação entre parênteses no fim do nome pode mudar de um mês para o outro', async () => {
+	const repo = repositorio({
+		'2026-12': {
+			lancamentos: [
+				fixa('Internet (vence 10/12)', '2026-12-10'),
+				fixa('Plano (linha A)', '2026-12-11'),
+				fixa('Plano (linha B)', '2026-12-11'),
+				fixa('Curso (1/2)', '2026-12-12'),
+				fixa('(sem nome)', '2026-12-13'),
+				fixa('Garagem (vaga 1)', '2026-12-14'),
+				fixa('Garagem (vaga 2)', '2026-12-14')
+			],
+			revisar: []
+		},
+		'2027-01': {
+			lancamentos: [
+				fixa('Internet', '2027-01-10'),
+				fixa('Plano (linha B)', '2027-01-11'),
+				fixa('(outra)', '2027-01-13'),
+				fixa('Garagem', '2027-01-14'),
+				fixa('Garagem', '2027-01-14')
+			],
+			revisar: [linha('Curso (2/2)')]
+		}
+	});
+	const { fixasFaltando } = await servico(repo).resumir(MesReferencia.de('2027-01'));
+	// Uma linha de janeiro só responde por uma conta de dezembro.
+	expect(fixasFaltando).toEqual(['Plano (linha A)', '(sem nome)']);
+});
+
 test('se o mês atual não puder ser lido, o próximo falha em vez de esconder o aviso', async () => {
 	const repo = repositorio({ '2027-01': { lancamentos: [], revisar: [] } });
 	await expect(servico(repo).resumir(MesReferencia.de('2027-01'))).rejects.toThrow('sem 2026-12');
