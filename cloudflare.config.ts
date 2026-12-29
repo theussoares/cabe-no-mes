@@ -10,7 +10,7 @@ const segredos = [
 
 export default defineConfig(({ mode }) => ({
 	worker: {
-		name: mode === 'demo' ? 'financas-demo' : 'financas',
+		name: mode === 'demo' ? 'cabe-no-mes-demo' : 'cabe-no-mes',
 		compatibilityDate: '2026-12-01',
 		env:
 			mode === 'demo'

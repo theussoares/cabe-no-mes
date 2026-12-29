@@ -15,8 +15,8 @@ function tamanho(arquivo: string): string {
 
 test('manifesto instalável', () => {
 	expect(manifesto).toMatchObject({
-		name: 'Finanças',
-		short_name: 'Finanças',
+		name: 'Cabe no mês',
+		short_name: 'Cabe no mês',
 		lang: 'pt-BR',
 		display: 'standalone',
 		start_url: '/',

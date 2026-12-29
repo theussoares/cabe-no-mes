@@ -1,6 +1,6 @@
 {
-	"name": "Finanças",
-	"short_name": "Finanças",
+	"name": "Cabe no mês",
+	"short_name": "Cabe no mês",
 	"description": "As contas do mês, do Notion, em um pote de bolas.",
 	"lang": "pt-BR",
 	"start_url": "/",

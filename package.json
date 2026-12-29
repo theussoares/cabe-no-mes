@@ -1,7 +1,8 @@
 {
-	"name": "visualizador-financas-notion",
+	"name": "cabe-no-mes",
 	"version": "0.0.1",
 	"private": true,
+	"license": "MIT",
 	"type": "module",
 	"imports": {
 		"#lib/*": "./src/lib/*"

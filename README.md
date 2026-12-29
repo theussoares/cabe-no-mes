@@ -1,6 +1,6 @@
-# Seu mês cabe no seu salário?
+# Cabe no mês
 
-Um app para ver as contas do mês como bolas em um pote. Cada conta é uma bola: quanto mais cara, maior. Se as bolas passam da linha, o mês não cabe no que você ganha.
+**Seu mês cabe no seu salário?** Um app para ver as contas do mês como bolas em um pote. Cada conta é uma bola: quanto mais cara, maior. Se as bolas passam da linha, o mês não cabe no que você ganha.
 
 <img src="docs/imagens/demonstracao.jpg" alt="Tela do mês: entradas, despesas, as contas como bolas coloridas e quanto deve sobrar" width="300">
 
@@ -38,7 +38,7 @@ Dá para seguir sem saber programar. Você vai precisar de conta no [Notion](htt
 
 ### 1. Separe um espaço no Notion
 
-Crie um espaço (workspace) **só para finanças**. Isso é importante: quando você liga a Zapia ao Notion por MCP, ela age com **as mesmas permissões que você** tem ali. Em um espaço com outras coisas, ela também poderia ler e mudar as outras coisas.
+Crie um espaço (workspace) **só para finanças**. Isso é importante: a Zapia vai poder ler e mudar o que você autorizar no Notion. Em um espaço só de finanças, ela não chega perto das suas outras coisas.
 
 ### 2. Crie a tabela
 
@@ -61,9 +61,13 @@ Crie um espaço (workspace) **só para finanças**. Isso é importante: quando v
 
 ### 3. Ligue a Zapia
 
-<!-- PENDENTE: passo a passo da conexão, a confirmar com quem já fez. -->
+1. Abra o aplicativo da Zapia ou [zapia.com](https://zapia.com).
+2. No menu lateral, toque em **Conectores** e escolha **Notion**.
+3. Siga as instruções de autorização. Se o Notion perguntar o espaço ou as páginas, escolha só o de finanças. No fim, o Notion aparece como conectado.
+4. Mande para ela o texto de [`docs/instrucoes-zapia.md`](docs/instrucoes-zapia.md).
+5. Faça um teste: peça para lançar uma conta inventada, veja se a linha ficou certa na tabela e apague.
 
-Conecte a Zapia ao espaço de finanças do Notion (o passo a passo desta conexão ainda vai entrar aqui) e mande para ela o texto de [`docs/instrucoes-zapia.md`](docs/instrucoes-zapia.md).
+Os passos 1 a 3 seguem o [guia da própria Zapia](https://zapia.com/blog/ai-integrations-how-to-connect-your-apps-and-automate-tasks?lang=pt), consultado em dezembro de 2026. Se a tela mudou, peça para ela: "quero conectar o Notion".
 
 ### 4. Crie a chave de leitura
 
@@ -200,4 +204,6 @@ npx vite build --mode demo && npx cf deploy --prebuilt
 
 ## Licença
 
-[MIT](LICENSE)
+[MIT](LICENSE). Pode usar, mudar e compartilhar.
+
+Projeto independente, sem ligação com o Notion, a Zapia ou a Cloudflare.
