@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Três direções para a tela do mês</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; background: #dfe2e8; color: #1b1d24; font: 400 16px/1.4 "Plus Jakarta Sans", system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; touch-action: manipulation; }
+h1, h2, h3, p, ul { margin: 0; padding: 0; font-weight: inherit; font-size: inherit; }
+ul { list-style: none; }
+svg { display: block; flex: none; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+:focus-visible { outline: 3px solid var(--focus, #1b1d24); outline-offset: 2px; }
+
+/* moldura do protótipo */
+.top { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 16px; padding: 14px 16px; }
+.pick { display: flex; background: #cfd3db; border-radius: 14px; padding: 4px; }
+.pick button { min-height: 44px; padding: 0 16px; border-radius: 11px; font-weight: 600; font-size: 15px; }
+.pick [aria-pressed="true"] { background: #fff; }
+.link { min-height: 44px; padding: 0 6px; font-size: 15px; text-decoration: underline; text-underline-offset: 4px; }
+.stage { display: flex; justify-content: center; gap: 28px; padding: 0 16px 24px; }
+.opt { display: none; width: 375px; max-width: 100%; }
+.opt.on { display: block; }
+.opt > h2 { display: none; text-align: center; font-weight: 700; padding-bottom: 10px; }
+.phone { position: relative; display: flex; flex-direction: column; height: min(812px, calc(100dvh - 96px)); min-height: 600px; border-radius: 40px; overflow: hidden; background: var(--bg); color: var(--ink); }
+.scroll { flex: 1; overflow-y: auto; scrollbar-width: none; }
+@media (min-width: 1220px) { .opt, .opt.on { display: block; } .opt > h2 { display: block; } .pick { display: none; } .phone { height: min(812px, calc(100dvh - 130px)); } }
+@media (max-width: 480px) {
+  body { height: 100dvh; display: flex; flex-direction: column; }
+  .top { padding: 6px 8px; gap: 0 8px; } .pick button { padding: 0 12px; }
+  .stage { flex: 1; min-height: 0; padding: 0; } .opt.on { width: 100%; height: 100%; } .phone { height: 100%; min-height: 0; border-radius: 0; }
+}
+
+/* peças comuns */
+.r small, .c { font-weight: 600; font-size: .58em; letter-spacing: 0; }
+.row { display: grid; grid-template-columns: 42px minmax(0, 1fr) auto 22px; align-items: center; gap: 12px; min-height: 64px; }
+.tile { width: 42px; height: 42px; border-radius: 13px; display: grid; place-items: center; background: oklch(.94 .045 var(--h)); color: oklch(.5 .16 var(--h)); }
+.row b { display: block; font-weight: 600; overflow-wrap: anywhere; line-height: 1.25; }
+.row .sub { font-size: 13.5px; color: var(--muted); }
+.row .late { color: var(--bad); font-weight: 600; }
+.row .val { font-weight: 600; white-space: nowrap; }
+.mark { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--ring); display: grid; place-items: center; }
+.mark.ok { border: 0; background: var(--ok); color: var(--on-ok); }
+.review summary { display: flex; align-items: center; gap: 10px; min-height: 48px; cursor: pointer; list-style: none; font-weight: 600; font-size: 15px; }
+.review summary::-webkit-details-marker { display: none; }
+.review p { font-size: 14.5px; color: var(--muted); padding-bottom: 14px; }
+
+/* A. Azul */
+.a { --bg: #eef1f7; --ink: #101a35; --muted: #586079; --ring: #99a1b5; --ok: #1557ff; --on-ok: #fff; --bad: #bf2a1d; --focus: #101a35; font-family: "Plus Jakarta Sans", sans-serif; word-spacing: .1em; }
+.a .head { background: #1557ff; color: #fff; padding: 18px 20px 92px; --focus: #fff; }
+.a .months { display: flex; justify-content: space-between; margin-bottom: 22px; }
+.a .months button { min-height: 44px; padding: 0 16px; border-radius: 22px; font-weight: 600; color: #dfe8ff; }
+.a .months [aria-pressed="true"] { background: #fff; color: #0f44cf; }
+.a .two { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.a .two h3 { font-size: 15px; font-weight: 500; color: #e6edff; }
+.a .two .r { display: block; font-size: 27px; font-weight: 700; letter-spacing: -.03em; line-height: 1.25; white-space: nowrap; }
+.a .two .r small, .a .two .c { font-size: 15px; }
+.a .two p { font-size: 13.5px; color: #e6edff; }
+.a .thin { height: 6px; border-radius: 3px; background: #6c97ff; margin: 8px 0 7px; overflow: hidden; }
+.a .thin i { display: block; height: 100%; background: #fff; border-radius: 3px; }
+.a .body { padding: 0 16px 20px; margin-top: -72px; }
+.a .card { background: #fff; border-radius: 16px; padding: 4px 16px; }
+.a .chart { padding: 16px 16px 12px; box-shadow: 0 6px 20px rgb(16 40 110 / .12); }
+.a .chart h3 { display: flex; justify-content: space-between; gap: 8px; font-size: 15px; color: var(--muted); }
+.a .chart h3 b { color: var(--ink); font-weight: 700; }
+.a .plot { position: relative; margin-top: 10px; border-radius: 8px; }
+.a .plot:focus-within { outline: 3px solid var(--ink); outline-offset: 3px; }
+.a .plot svg { width: 100%; height: auto; overflow: visible; }
+.a .plot input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; touch-action: pan-y; }
+.a .days { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); margin-top: 6px; }
+.a .sec { display: flex; justify-content: space-between; padding: 22px 4px 8px; font-weight: 700; }
+.a .sec span { font-weight: 500; color: var(--muted); }
+.a .row + .row { border-top: 1px solid #e8ebf2; }
+.a .review { margin-top: 12px; }
+.a .dock { display: flex; justify-content: space-between; align-items: center; background: #fff; padding: 14px 20px calc(18px + env(safe-area-inset-bottom)); box-shadow: 0 -6px 20px rgb(16 40 110 / .1); }
+.a .dock p { font-weight: 600; line-height: 1.3; } .a .dock p span { display: block; font-size: 13.5px; font-weight: 400; color: var(--muted); }
+.a .dock .r { font-size: 30px; font-weight: 700; letter-spacing: -.03em; color: #1557ff; }
+.a .dock.neg .r { color: var(--bad); }
+
+/* B. Noite */
+.b { --bg: #0d0c14; --ink: #f4f3fa; --muted: #a9a6ba; --ring: #6d6a80; --ok: #c6f24e; --on-ok: #171c05; --bad: #ff8f7a; --focus: #c6f24e; font-family: Manrope, sans-serif; }
+.b .scroll { padding: 22px 20px 100px; }
+.b .gauge { position: relative; width: 250px; margin: 0 auto; }
+.b .mid { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
+.b .mid p { color: var(--muted); font-size: 15px; font-weight: 500; }
+.b .mid .r { font-size: 38px; font-weight: 700; letter-spacing: -.04em; line-height: 1.2; }
+.b .mid .r small, .b .mid .c { font-size: 17px; }
+.b .mid.neg .r { color: var(--bad); }
+.b .key { display: flex; justify-content: center; gap: 16px; margin-top: 14px; font-size: 14px; color: var(--muted); }
+.b .key span { display: flex; align-items: center; gap: 6px; } .b .key i { width: 12px; height: 12px; border-radius: 4px; }
+.b .io { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 20px; }
+.b .io > div { border-radius: 16px; padding: 14px 14px 13px; }
+.b .io .in { background: #1d2410; } .b .io .out { background: #211c3d; }
+.b .io h3 { display: flex; align-items: center; gap: 7px; font-size: 15px; font-weight: 600; }
+.b .io .in h3 { color: #c6f24e; } .b .io .out h3 { color: #b5a9ff; }
+.b .io .r { display: block; font-size: 24px; font-weight: 700; letter-spacing: -.03em; margin: 6px 0 2px; white-space: nowrap; }
+.b .io .r small, .b .io .c { font-size: 14px; }
+.b .io p { font-size: 13.5px; color: #c4c1d2; }
+.b .sec { display: flex; justify-content: space-between; align-items: baseline; padding: 26px 0 4px; font-size: 18px; font-weight: 700; }
+.b .sec span { font-size: 15px; font-weight: 500; color: var(--muted); }
+.b .tile { border-radius: 50%; background: oklch(.31 .065 var(--h)); color: oklch(.85 .11 var(--h)); }
+.b .row.paid b, .b .row.paid .val { color: var(--muted); }
+.b .review { margin-top: 12px; }
+.b .months { position: absolute; left: 20px; right: 20px; bottom: 18px; display: grid; grid-template-columns: repeat(3, 1fr); padding: 5px; border-radius: 30px; background: #262433; border: 1px solid #3b384c; }
+.b .months button { min-height: 46px; border-radius: 24px; font-weight: 600; color: #c4c1d2; }
+.b .months [aria-pressed="true"] { background: #f4f3fa; color: #0d0c14; }
+
+/* C. Blocos */
+.k { --bg: #fff; --ink: #21123f; --muted: #665c7c; --ring: #a79fb9; --ok: #21123f; --on-ok: #fff; --bad: #b3261e; --focus: #5a2be0; font-family: Onest, sans-serif; }
+.k .scroll { padding: 14px 16px 28px; }
+.k .months { display: flex; align-items: baseline; gap: 18px; padding: 0 4px; margin-bottom: 10px; }
+.k .months button { min-height: 48px; font-size: 17px; font-weight: 600; color: var(--muted); }
+.k .months [aria-pressed="true"] { font-size: 28px; font-weight: 800; letter-spacing: -.035em; color: var(--ink); }
+.k .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; height: 388px; }
+.k .col { display: flex; flex-direction: column; gap: 6px; min-height: 0; }
+.k .blk { position: relative; border-radius: 16px; overflow: hidden; padding: 14px; min-height: 86px; }
+.k .blk > * { position: relative; }
+.k .blk .fill { position: absolute; inset: auto 0 0; background: repeating-linear-gradient(135deg, rgb(255 255 255 / .62) 0 5px, rgb(255 255 255 / .38) 5px 10px); }
+.k .in { background: #8fe6b5; } .k .out { background: #ffab8f; } .k .left { background: #5a2be0; color: #fff; }
+.k .gap { border: 2px dashed var(--bad); color: var(--bad); }
+.k .blk h3 { font-weight: 600; font-size: 15px; }
+.k .blk .r { display: block; font-size: 27px; font-weight: 800; letter-spacing: -.045em; line-height: 1.2; white-space: nowrap; }
+.k .blk .r small, .k .blk .c { font-size: 14px; }
+.k .blk .foot { margin-top: 6px; font-size: 14px; font-weight: 500; line-height: 1.35; }
+.k .seg { display: grid; grid-template-columns: 1fr 1fr; background: #f0edf6; border-radius: 14px; padding: 4px; margin-top: 20px; }
+.k .seg button { min-height: 44px; border-radius: 11px; font-weight: 600; color: var(--muted); }
+.k .seg [aria-pressed="true"] { background: #fff; color: var(--ink); }
+.k .sec { display: flex; justify-content: space-between; padding: 20px 4px 2px; font-weight: 700; font-size: 17px; }
+.k .sec span { font-weight: 500; font-size: 15px; color: var(--muted); }
+.k .row { padding: 0 4px; }
+.k .review { padding: 0 4px; margin-top: 8px; }
+</style>
+</head>
+<body>
+<h1 class="sr">Três direções visuais para a tela do mês</h1>
+<div class="top">
+  <div class="pick" role="group" aria-label="Escolher direção">
+    <button data-o="a" aria-pressed="true">A. Azul</button><button data-o="b" aria-pressed="false">B. Noite</button><button data-o="k" aria-pressed="false">C. Blocos</button>
+  </div>
+  <button class="link" id="red">Simular mês no vermelho</button>
+</div>
+<main class="stage">
+  <section class="opt on" id="o-a"><h2>A. Azul</h2><div class="phone a"></div></section>
+  <section class="opt" id="o-b"><h2>B. Noite</h2><div class="phone b"></div></section>
+  <section class="opt" id="o-k"><h2>C. Blocos</h2><div class="phone k"></div></section>
+</main>
+
+<script>
+const svg = (p, s = 22, w = 2) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const I = {
+  home: '<path d="M3 11 12 4l9 7"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-6h4v6"/>',
+  wifi: '<path d="M2.5 9.5a14 14 0 0 1 19 0"/><path d="M6 13a9 9 0 0 1 12 0"/><path d="M9.5 16.5a4 4 0 0 1 5 0"/><path d="M12 20h.01"/>',
+  bolt: '<path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/>',
+  doc: '<path d="M6 3h8l4 4v14H6Z"/><path d="M9.5 12h5M9.5 16h5"/>',
+  gym: '<path d="M7 7v10M17 7v10M4 9.5v5M20 9.5v5M7 12h10"/>',
+  card: '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 10h18M7 15h3"/>',
+  play: '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="m10 9 5 3-5 3Z"/>',
+  cart: '<path d="M3 4h2.5l2.3 11h10l2-8H6.2"/><circle cx="9" cy="19.5" r="1.3"/><circle cx="17" cy="19.5" r="1.3"/>',
+  car: '<path d="M4 16v-4l2-5.5h12L20 12v4Z"/><path d="M4 12h16M6 16v2.5M18 16v2.5"/>',
+  pill: '<rect x="3" y="8" width="18" height="8" rx="4" transform="rotate(-45 12 12)"/><path d="m9.2 9.2 5.6 5.6"/>',
+  fork: '<path d="M7 3v18M4 3v5a3 3 0 0 0 6 0V3"/><path d="M17 21V3c-2 1.5-3 4-3 7v3h3"/>',
+  gift: '<rect x="4" y="11" width="16" height="9" rx="1.5"/><path d="M3 7.5h18V11H3ZM12 7.5V20"/><path d="M12 7.5C9 7.5 7 6.500 7 4.800S10.500 3 12 7.500C13.500 3 17 3 17 4.800s-2 2.700-5 2.700"/>',
+  shield: '<path d="M12 3 5 6v5.500c0 4.500 3 7.700 7 9.500 4-1.800 7-5 7-9.500V6Z"/>',
+  tool: '<path d="M14.500 6.500a4 4 0 0 1 5-3l-2.500 2.500 1 2 2 1 2.500-2.500a4 4 0 0 1-5.500 5L8 20.500 3.500 16l9-9Z" transform="translate(-1 1)"/>',
+  work: '<rect x="3" y="7.500" width="18" height="12" rx="2.500"/><path d="M8.500 7.500V5h7v2.500M3 13h18"/>',
+  laptop: '<rect x="5" y="5" width="14" height="10" rx="1.500"/><path d="M2.500 19h19"/>'
+};
+const CHECK = svg('<path d="m6 12.500 4 4 8-9"/>', 14, 3.2), WARN = svg('<path d="M12 4 3 19.500h18Z"/><path d="M12 10v4M12 16.800v.1"/>', 20);
+const DOWN = svg('<path d="M12 5v14M6 13l6 6 6-6"/>', 17, 2.4), UP = svg('<path d="M12 19V5M6 11l6-6 6 6"/>', 17, 2.4);
+const LOOK = { 'Salário':['work',155],'Trabalho extra':['laptop',190],'Aluguel':['home',255],'Internet':['wifi',215],'Energia':['bolt',85],'Imposto':['doc',30],'Academia':['gym',330],'Cartão':['card',295],'Assinatura':['play',15],'Mercado':['cart',145],'Transporte':['car',235],'Farmácia':['pill',5],'Jantar':['fork',50],'Presente':['gift',345],'Seguro':['shield',275],'Conserto':['tool',40] };
+
+// Dados fictícios: [dia, nome, reais, tipo, já aconteceu, observação]
+const TODAY = 15;
+const DATA = [
+  { n: 'Novembro', s: 'past', d: 30, i: [[1,'Salário',5000,'in',1],[18,'Trabalho extra',500,'in',1],[5,'Aluguel',1400,'fix',1],[10,'Internet',100,'fix',1],[12,'Energia',170,'fix',1],[20,'Imposto',300,'fix',1],[22,'Academia',90,'fix',1],[25,'Cartão',820,'fix',1],[28,'Assinatura',40,'fix',0],[4,'Mercado',700,'var',1],[9,'Transporte',240,'var',1],[16,'Farmácia',90,'var',1],[23,'Jantar',160,'var',1]] },
+  { n: 'Dezembro', s: 'now', d: 31, i: [[1,'Salário',5000,'in',1],[20,'Trabalho extra',800,'in',0],[5,'Aluguel',1400,'fix',1],[10,'Internet',100,'fix',1],[12,'Energia',180,'fix',0],[20,'Imposto',300,'fix',0,'já separado'],[22,'Academia',90,'fix',0],[25,'Cartão',650,'fix',0],[3,'Mercado',350,'var',1],[8,'Farmácia',60,'var',1],[9,'Transporte',150,'var',1],[23,'Presente',120,'var',0],[31,'Mercado',400,'var',0,'estimativa']] },
+  { n: 'Janeiro', s: 'next', d: 31, i: [[1,'Salário',5000,'in',0],[5,'Aluguel',1400,'fix',0],[10,'Internet',100,'fix',0],[12,'Energia',180,'fix',0],[15,'Seguro',480,'fix',0],[20,'Imposto',300,'fix',0],[22,'Academia',90,'fix',0],[25,'Cartão',400,'fix',0],[31,'Mercado',700,'var',0,'estimativa'],[31,'Transporte',250,'var',0,'estimativa']] }
+].map(m => ({ ...m, i: m.i.map(([day, name, v, type, done, note]) => ({ day, name, c: v * 100, type, done: !!done, note })) }));
+
+let red = false;
+const st = { a: { m: 1 }, b: { m: 1 }, k: { m: 1, tab: 'out' } };
+const num = c => (Math.abs(c) / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2 });
+const fmt = c => (c < 0 ? '−' : '') + 'R$ ' + num(c);
+const big = c => { const [a, b] = num(c).split(','); return `<span class="r"><small>${c < 0 ? '−' : ''}R$</small> ${a}<span class="c">,${b}</span></span>`; };
+const tot = (l, f = () => 1) => l.filter(f).reduce((t, x) => t + x.c, 0);
+
+function calc(n) {
+  const m = DATA[n], items = red && m.s === 'now' ? [...m.i, { day: 18, name: 'Conserto', c: 250000, type: 'var', done: false }] : m.i;
+  const ins = items.filter(x => x.type === 'in'), outs = items.filter(x => x.type !== 'in');
+  const got = tot(ins, x => x.done), paid = tot(outs, x => x.done), inc = tot(ins), out = tot(outs);
+  const past = m.s === 'past', res = past ? got - paid : inc - out;
+  return { m, items, ins, outs, got, paid, inc, out, toGet: inc - got, toPay: out - paid, past, res,
+    label: past ? (res < 0 ? 'Faltou' : 'Sobrou') : (res < 0 ? 'Vai faltar' : 'Deve sobrar'),
+    openWord: past ? 'em aberto' : 'a pagar' };
+}
+const monthBtns = (o, short) => DATA.map((m, n) => `<button data-m="${n}" aria-pressed="${st[o].m === n}">${short ? m.n.slice(0, 3) + `<span class="sr">${m.n.slice(3)}</span>` : m.n}</button>`).join('');
+function row(x, m, showKind) {
+  const [ic, h] = LOOK[x.name], late = !x.done && (m.s === 'past' || (m.s === 'now' && x.day < TODAY));
+  const sub = late ? `<span class="late">${m.s === 'past' ? 'em aberto' : 'atrasada'}, dia ${x.day}</span>` : [`dia ${x.day}`, x.note || (showKind && x.type === 'fix' ? 'fixa' : '')].filter(Boolean).join(', ');
+  const word = x.type === 'in' ? (x.done ? 'recebido' : 'a receber') : (x.done ? 'pago' : 'a pagar');
+  return `<li class="row ${x.done ? 'paid' : ''}"><span class="tile" style="--h:${h}">${svg(I[ic])}</span><span><b>${x.name}</b><span class="sub">${sub}</span></span><span class="val">${fmt(x.c)}</span><span class="mark ${x.done ? 'ok' : ''}">${x.done ? CHECK : ''}<span class="sr">${word}</span></span></li>`;
+}
+const byDay = l => [...l].sort((a, b) => a.day - b.day);
+const section = (t, l, m, wrap, kind) => l.length ? `<h3 class="sec">${t}<span>${fmt(tot(l))}</span></h3><ul class="${wrap}">${byDay(l).map(x => row(x, m, kind)).join('')}</ul>` : '';
+const review = (d, cls = '') => d.m.s === 'now' ? `<details class="review ${cls}"><summary>${WARN}1 lançamento para revisar</summary><p>“Estacionamento” está sem valor no Notion. Fica fora da conta até você corrigir lá.</p></details>` : '';
+
+/* A */
+function series(d) {
+  const out = []; let run = 0;
+  for (let day = 1; day <= d.m.d; day++) {
+    for (const x of d.items) {
+      if (d.past && !x.done) continue;
+      const when = d.m.s === 'now' && !x.done ? Math.max(x.day, TODAY + 1) : x.day;
+      if (when === day) run += x.type === 'in' ? x.c : -x.c;
+    }
+    out.push(run);
+  }
+  return out;
+}
+function drawA() {
+  const d = calc(st.a.m), s = series(d), W = 310, H = 118;
+  const hi = Math.max(...s), lo = Math.min(0, ...s), X = n => (n / (s.length - 1)) * W, Y = v => 6 + (1 - (v - lo) / (hi - lo)) * (H - 12);
+  const path = (from, to) => { let p = `M${X(from)} ${Y(s[from])}`; for (let n = from + 1; n <= to; n++) p += `H${X(n)}V${Y(s[n])}`; return p; };
+  const cut = d.past ? s.length - 1 : d.m.s === 'now' ? TODAY - 1 : 0, sel = st.a.day ?? (d.m.s === 'now' ? TODAY : d.past ? s.length : 1);
+  const bar = (a, b) => `<div class="thin" aria-hidden="true"><i style="width:${b ? a / b * 100 : 0}%"></i></div>`;
+  document.querySelector('.a').innerHTML = `<div class="scroll" tabindex="0" aria-label="Visão do mês, opção A">
+    <div class="head"><div class="months" role="group" aria-label="Mês">${monthBtns('a')}</div>
+      <div class="two"><div><h3>Entradas</h3>${big(d.inc)}${bar(d.got, d.inc)}<p>${d.toGet ? fmt(d.toGet) + ' a receber' : 'tudo recebido'}</p></div>
+      <div><h3>Despesas</h3>${big(d.out)}${bar(d.paid, d.out)}<p>${d.toPay ? fmt(d.toPay) + ' ' + d.openWord : 'tudo pago'}</p></div></div></div>
+    <div class="body"><section class="card chart"><h3><span id="a-day"></span><b id="a-val" aria-live="polite"></b></h3>
+      <div class="plot"><svg viewBox="0 0 ${W} ${H}" aria-hidden="true">
+        <path d="${path(0, s.length - 1)}V${Y(lo)}H0Z" fill="#e6edff"/><path d="M0 ${Y(0)}H${W}" stroke="#c4ccde"/>
+        ${cut < s.length - 1 ? `<path d="${path(cut, s.length - 1)}" fill="none" stroke="#1557ff" stroke-width="2.500" stroke-dasharray="2 5" stroke-linecap="round"/>` : ''}
+        ${cut ? `<path d="${path(0, cut)}" fill="none" stroke="#1557ff" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>` : ''}
+        <path id="a-line" stroke="#101a35" stroke-width="1.500"/><circle id="a-dot" r="6" fill="#1557ff" stroke="#fff" stroke-width="3"/></svg>
+        <input type="range" min="1" max="${s.length}" value="${sel}" aria-label="Ver saldo em cada dia do mês"></div>
+      <div class="days"><span>dia 1</span><span>${d.past ? 'mês fechado' : 'pontilhado é previsão'}</span><span>dia ${s.length}</span></div></section>
+      ${review(d, 'card')}
+      ${section(d.past ? 'Em aberto' : 'Falta pagar', d.outs.filter(x => !x.done), d.m, 'card', 1)}${section('Já pago', d.outs.filter(x => x.done), d.m, 'card', 1)}${section('Entradas', d.ins, d.m, 'card')}</div></div>
+    <div class="dock ${d.res < 0 ? 'neg' : ''}"><p>${d.label}<span>${d.past ? 'resultado do mês' : 'no fim do mês'}</span></p>${big(Math.abs(d.res))}</div>`;
+  const inp = document.querySelector('.a .plot input'), show = () => {
+    const n = +inp.value - 1, q = i => document.getElementById(i); st.a.day = +inp.value;
+    q('a-day').textContent = `${d.m.s === 'now' && n + 1 === TODAY ? 'Saldo hoje' : n > cut || d.m.s === 'next' ? 'Saldo previsto' : 'Saldo'}, dia ${n + 1}`;
+    q('a-val').textContent = fmt(s[n]); inp.setAttribute('aria-valuetext', `dia ${n + 1}, ${fmt(s[n])}`);
+    q('a-dot').setAttribute('cx', X(n)); q('a-dot').setAttribute('cy', Y(s[n])); q('a-line').setAttribute('d', `M${X(n)} ${Y(s[n])}V${Y(lo)}`);
+  };
+  inp.oninput = show; show();
+}
+
+/* B */
+function arc(a, b, col, planned) {
+  if (b - a < .004) return '';
+  const g = .006, R = 104, p = t => [125 + R * Math.sin(t * 2 * Math.PI), 125 - R * Math.cos(t * 2 * Math.PI)].map(v => v.toFixed(2)).join(' ');
+  const e = Math.min(b - g, .9999);
+  if (e <= a) return `<path d="M${p(a)}A${R} ${R} 0 0 1 ${p(b)}" stroke="${col}"/>`;
+  return `<path d="M${p(a)}A${R} ${R} 0 ${e - a > .5 ? 1 : 0} 1 ${p(e)}" stroke="${col}" ${planned ? 'stroke-dasharray="3 4"' : ''}/>`;
+}
+function drawB() {
+  const d = calc(st.b.m), base = Math.max(d.inc, d.out), p1 = d.paid / base, p2 = d.out / base;
+  const fix = d.outs.filter(x => x.type === 'fix'), vr = d.outs.filter(x => x.type === 'var');
+  document.querySelector('.b').innerHTML = `<div class="scroll" tabindex="0" aria-label="Visão do mês, opção B">
+    <div class="gauge"><svg viewBox="0 0 250 250" width="250" height="250" fill="none" stroke-width="24" aria-hidden="true">${arc(0, p1, '#8d7bff')}${arc(p1, p2, d.past ? '#ff8f7a' : '#8d7bff', !d.past)}${arc(p2, 1, '#c6f24e')}</svg>
+      <div class="mid ${d.res < 0 ? 'neg' : ''}"><p>${d.label}</p>${big(Math.abs(d.res))}<p>em ${d.m.n.toLowerCase()}</p></div></div>
+    <div class="key">${d.paid ? '<span><i style="background:#8d7bff"></i>Pago</span>' : ''}${d.toPay ? `<span><i style="background:${d.past ? '#ff8f7a' : 'repeating-linear-gradient(90deg,#8d7bff 0 2px,transparent 2px 4px)'}"></i>${d.past ? 'Em aberto' : 'A pagar'}</span>` : ''}${d.inc > d.out ? '<span><i style="background:#c6f24e"></i>Sobra</span>' : ''}</div>
+    <div class="io"><div class="in"><h3>${DOWN}Entradas</h3>${big(d.inc)}<p>${d.toGet ? fmt(d.toGet) + ' a receber' : 'tudo recebido'}</p></div>
+      <div class="out"><h3>${UP}Despesas</h3>${big(d.out)}<p>${d.toPay ? fmt(d.toPay) + ' ' + d.openWord : 'tudo pago'}</p></div></div>
+    ${review(d)}${section('Contas fixas', fix, d.m, '')}${section('Ao longo do mês', vr, d.m, '')}${section('Entradas', d.ins, d.m, '')}</div>
+    <div class="months" role="group" aria-label="Mês">${monthBtns('b', 1)}</div>`;
+}
+
+/* C */
+function drawK() {
+  const d = calc(st.k.m), diff = d.inc - d.out, tab = st.k.tab;
+  const fill = (v, t) => v ? `<div class="fill" style="height:${v / t * 100}%"></div>` : '';
+  const seg = (id, t) => `<button data-tab="${id}" aria-pressed="${tab === id}">${t}</button>`;
+  const fix = d.outs.filter(x => x.type === 'fix'), vr = d.outs.filter(x => x.type === 'var');
+  document.querySelector('.k').innerHTML = `<div class="scroll" tabindex="0" aria-label="Visão do mês, opção C">
+    <div class="months" role="group" aria-label="Mês">${monthBtns('k')}</div>
+    <div class="cols"><div class="col"><div class="blk in" style="flex:${d.inc} 1 0">${fill(d.toGet, d.inc)}<h3>Entradas</h3>${big(d.inc)}<p class="foot">${d.got ? num(d.got) + ' recebido<br>' : ''}${d.toGet ? num(d.toGet) + ' a receber' : ''}</p></div>
+      ${diff < 0 ? `<div class="blk gap" style="flex:${-diff} 1 0"><h3>${d.label}</h3>${big(-diff)}</div>` : ''}</div>
+    <div class="col"><div class="blk out" style="flex:${d.out} 1 0">${fill(d.toPay, d.out)}<h3>Despesas</h3>${big(d.out)}<p class="foot">${d.paid ? num(d.paid) + ' pago<br>' : ''}${d.toPay ? num(d.toPay) + ' ' + d.openWord : ''}</p></div>
+      ${diff >= 0 ? `<div class="blk left" style="flex:${diff} 1 0"><h3>${d.label}</h3>${big(d.res)}</div>` : ''}</div></div>
+    ${review(d)}
+    <div class="seg" role="group" aria-label="Lançamentos">${seg('out', 'Despesas')}${seg('in', 'Entradas')}</div>
+    ${tab === 'out' ? section('Contas fixas', fix, d.m, '') + section('Ao longo do mês', vr, d.m, '') : section('Entradas do mês', d.ins, d.m, '')}</div>`;
+}
+
+const draw = { a: drawA, b: drawB, k: drawK };
+for (const o of ['a', 'b', 'k']) {
+  document.querySelector('.' + o + '.phone').addEventListener('click', e => {
+    const b = e.target.closest('[data-m],[data-tab]'); if (!b) return;
+    const isM = b.dataset.m != null, el = document.querySelector('.' + o + ' .scroll'), y = isM ? 0 : el.scrollTop;
+    if (isM) { st[o].m = +b.dataset.m; delete st[o].day; } else st[o].tab = b.dataset.tab;
+    draw[o](); document.querySelector('.' + o + ' .scroll').scrollTop = y;
+    document.querySelector(`.${o} ${isM ? `[data-m="${b.dataset.m}"]` : `[data-tab="${b.dataset.tab}"]`}`).focus({ preventScroll: true });
+  });
+  draw[o]();
+}
+document.querySelector('.pick').onclick = e => {
+  const o = e.target.dataset.o; if (!o) return;
+  document.querySelectorAll('.opt').forEach(x => x.classList.toggle('on', x.id === 'o-' + o));
+  document.querySelectorAll('.pick button').forEach(x => x.setAttribute('aria-pressed', x.dataset.o === o));
+};
+document.getElementById('red').onclick = e => {
+  red = !red; e.target.textContent = red ? 'Voltar ao mês normal' : 'Simular mês no vermelho';
+  for (const o in st) { st[o].m = 1; delete st[o].day; draw[o](); }
+};
+</script>
+</body>
+</html>

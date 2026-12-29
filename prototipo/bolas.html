@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Seu mês cabe no seu salário?</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root { --bg: #ffc9dd; --ink: #3b0823; --soft: #74304f; --line: #b0567d; --pill: #fff4f8; --bar: #3b0823; --on-bar: #ffe3ee; --on-bar-soft: #e9a9c4; --btn: #ffc9dd; --on-btn: #3b0823; --sheet: #fff6fa; --rule: #f4d5e2; --bad: #a31905; --stage: #f1e6eb;
+  --casa: #1733ff; --comida: #fe7222; --banco: #a707b2; --saude: #18b46d; --rua: #f6d32b; --outro: #2bd1fe;
+  --em-casa: #ffffff; --em-comida: #3b0823; --em-banco: #ffffff; --em-saude: #3b0823; --em-rua: #3b0823; --em-outro: #3b0823; --alerta: #b51d08; --renda: var(--ink); --em-renda: var(--bg);
+  --borda-casa: #2633db; --borda-comida: #c1522f; --borda-banco: #960c9b; --borda-saude: #478157; --borda-rua: #976b38; --borda-outro: #577898; --borda-renda: var(--ink); }
+[data-theme="dark"] { --bg: #2b0619; --ink: #ffe3ee; --soft: #dfa3bd; --line: #a4577a; --pill: #471230; --bar: #ffc9dd; --on-bar: #3b0823; --on-bar-soft: #74304f; --btn: #3b0823; --on-btn: #ffe3ee; --sheet: #390c24; --rule: #5a2440; --bad: #ff9a85; --stage: #12030b;
+  --borda-casa: #345cff; --borda-comida: #ff854e; --borda-banco: #b640bc; --borda-saude: #55bc80; --borda-rua: #f7d65c; --borda-outro: #64d5fc; }
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100dvh; background: var(--stage); color: var(--ink); font: 400 17px/1.35 Gabarito, system-ui, sans-serif; display: flex; flex-direction: column; align-items: center; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; touch-action: manipulation; }
+h1, h2, p, ul { margin: 0; padding: 0; font: inherit; } ul { list-style: none; } svg { display: block; flex: none; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+[hidden] { display: none !important; }
+
+.tools { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 18px; padding: 10px 12px; font-size: 15px; }
+.tools button { white-space: nowrap; min-height: 44px; text-decoration: underline; text-underline-offset: 4px; }
+
+.phone { position: relative; width: 390px; max-width: 100%; height: min(820px, calc(100dvh - 84px)); min-height: 620px; border-radius: 44px; overflow: hidden; background: var(--bg); display: flex; flex-direction: column; user-select: none; -webkit-user-select: none; transition: background-color .3s; }
+
+.head { position: relative; height: 172px; flex: none; z-index: 2; pointer-events: none; }
+.head > div { position: absolute; inset: 0; padding: 22px 22px 0; pointer-events: auto; transition: opacity .28s, transform .38s cubic-bezier(.2,.9,.25,1); }
+.hello h1 { font-size: 43px; font-weight: 800; line-height: .98; letter-spacing: -.03em; text-wrap: balance; }
+.hello p { margin-top: 12px; font-size: 18px; line-height: 1.25; color: var(--soft); }
+.phone.intro .now, .phone:not(.intro) .hello { opacity: 0; pointer-events: none; visibility: hidden; }
+.phone.intro .now { transform: translateY(18px); } .phone:not(.intro) .hello { transform: translateY(-26px); }
+.months { display: flex; align-items: baseline; gap: 16px; }
+.months button { min-height: 44px; font-size: 18px; font-weight: 600; color: var(--soft); }
+.months [aria-pressed="true"] { font-size: 32px; font-weight: 800; letter-spacing: -.03em; color: var(--ink); }
+.sums { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 10px; }
+.sums b { display: block; font-size: 29px; font-weight: 700; letter-spacing: -.02em; line-height: 1.15; white-space: nowrap; }
+.sums small { font-size: 15px; color: var(--soft); }
+
+.pit { position: relative; flex: 1; min-height: 0; touch-action: none; }
+.limit { position: absolute; left: 0; right: 0; top: 104px; border-top: 2px dashed var(--line); transition: opacity .3s; }
+.limit span { position: absolute; right: 22px; bottom: 5px; font-size: 14px; color: var(--soft); }
+.over .limit { border-color: var(--bad); } .over .limit { z-index: 3; pointer-events: none; } .over .limit span { color: var(--bad); font-weight: 600; background: var(--pill); padding: 3px 12px; border-radius: 14px; bottom: -14px; }
+.intro .limit, .intro .info { opacity: 0; }
+.info { position: absolute; z-index: 5; top: 12px; left: 22px; right: 22px; min-height: 48px; border-radius: 24px; padding: 6px 18px; background: var(--pill); display: flex; align-items: center; justify-content: center; gap: 14px; font-size: 16px; pointer-events: none; transition: opacity .3s; }
+.info b { font-weight: 700; } .info .st { color: var(--soft); } .info .st.bad { color: var(--bad); font-weight: 600; }
+.info i { display: inline-block; width: 15px; height: 15px; border-radius: 50%; vertical-align: -2px; margin-right: 6px; }
+.i-full { background: var(--casa); } .i-bub { border: 2.5px solid var(--casa); }
+
+.ball { position: absolute; left: 0; top: 0; width: calc(var(--r) * 2); height: calc(var(--r) * 2); border-radius: 50%; color: #fff; cursor: grab; touch-action: none; will-change: transform; outline-offset: 2px; }
+.ball::after { content: ""; position: absolute; inset: min(0px, calc(var(--r) - 23px)); border-radius: 50%; }
+.skin { position: absolute; inset: 0; border-radius: 50%; }
+.bub { background: radial-gradient(circle at 30% 24%, rgb(255 255 255 / .85) 0 6%, rgb(255 255 255 / .28) 15%, transparent 34%), color-mix(in oklab, var(--c) 17%, transparent); box-shadow: inset 0 0 0 max(2.5px, calc(var(--r) * .045)) var(--borda), inset calc(var(--r) * -.1) calc(var(--r) * -.14) calc(var(--r) * .4) color-mix(in oklab, var(--c) 42%, transparent); }
+.full { background: radial-gradient(circle at 30% 24%, rgb(255 255 255 / .72) 0 3%, rgb(255 255 255 / .22) 15%, transparent 36%), var(--c); box-shadow: inset calc(var(--r) * -.12) calc(var(--r) * -.18) calc(var(--r) * .5) rgb(45 0 25 / .38); clip-path: circle(0 at 50% 100%); transition: clip-path .7s cubic-bezier(.3,.9,.3,1); }
+.paid .full { clip-path: circle(150% at 50% 100%); }
+.in { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; text-align: center; line-height: 1.1; color: var(--cin); transition: color .4s; }
+.paid .in { color: var(--con); }
+.in b { font-weight: 700; font-size: max(14px, calc(var(--r) * .27)); margin-top: calc(var(--r) * .06); } .in span { font-weight: 500; font-size: max(14px, calc(var(--r) * .22)); }
+.ball.sel { z-index: 3; } .ball.sel .in { scale: 1.08; }
+.badge { position: absolute; right: 8%; top: 4%; width: 24px; height: 24px; border-radius: 50%; background: var(--alerta); color: #fff; display: grid; place-items: center; font-weight: 800; font-size: 16px; }
+.ball.gone { transition: translate .42s cubic-bezier(.5,0,.9,.4); translate: 0 900px; pointer-events: none; }
+
+.bar { position: relative; z-index: 4; flex: none; height: 122px; background: var(--bar); color: var(--on-bar); padding: 0 22px 8px; transition: background-color .3s; }
+.bar > div { position: absolute; inset: 0 22px 8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; transition: opacity .25s, transform .35s cubic-bezier(.2,.9,.25,1); }
+.bar :focus-visible { outline-color: var(--on-bar); }
+.phone.intro .left, .phone:not(.intro) .cta { opacity: 0; visibility: hidden; pointer-events: none; transform: translateY(14px); }
+.cta button { flex: 1; min-height: 62px; border-radius: 31px; background: var(--btn); color: var(--on-btn); font-size: 21px; font-weight: 700; transition: scale .15s; }
+.cta button:active, .more:active { scale: .97; }
+.left p { font-size: 17px; color: var(--on-bar-soft); } .left strong { display: block; color: var(--on-bar); font-size: 48px; font-weight: 800; letter-spacing: -.035em; line-height: 1; white-space: nowrap; }
+.more { min-height: 52px; padding: 0 20px; border-radius: 26px; background: var(--btn); color: var(--on-btn); font-weight: 700; transition: scale .15s; }
+.over .bar { background: var(--alerta); color: #fff; } .over .left p { color: #ffe2dc; } .over .left strong { color: #fff; } .over .more { background: #fff; color: #8f1705; }
+
+.sheet { position: absolute; z-index: 10; inset: 56px 0 0; background: var(--sheet); border-radius: 30px 30px 0 0; transform: translateY(102%); visibility: hidden; transition: transform .4s cubic-bezier(.2,.9,.25,1), visibility 0s .4s; display: flex; flex-direction: column; }
+.sheet.open { transform: none; visibility: visible; transition: transform .4s cubic-bezier(.2,.9,.25,1); }
+.sheet header { display: flex; justify-content: space-between; align-items: center; padding: 14px 14px 6px 22px; font-size: 25px; font-weight: 800; letter-spacing: -.02em; }
+.sheet header button { width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; }
+.list { overflow-y: auto; padding: 0 22px 28px; }
+.list h2 { display: flex; justify-content: space-between; font-size: 18px; font-weight: 700; padding: 18px 0 4px; } .list h2 span { font-weight: 400; color: var(--soft); }
+.list li { display: grid; grid-template-columns: 44px minmax(0,1fr) auto; gap: 12px; align-items: center; min-height: 66px; border-bottom: 1px solid var(--rule); }
+.list li small { display: block; font-size: 15px; color: var(--soft); } .list li small.bad { color: var(--bad); font-weight: 600; } .list li > b { font-weight: 600; white-space: nowrap; }
+.dot { --r: 22px; position: relative; width: 44px; height: 44px; color: #fff; } .dot .full { transition: none; }
+.fix { margin-top: 10px; padding: 14px 16px; border-radius: 16px; background: var(--rule); font-size: 16px; }
+
+@media (max-width: 480px) { body { height: 100dvh; } .tools { padding: 0 8px; font-size: 14px; gap: 0 14px; } .phone { width: 100%; flex: 1; height: auto; min-height: 0; border-radius: 0; } }
+@media (max-height: 700px) { .head { height: 158px; } .hello h1 { font-size: 38px; } .bar { height: 104px; } }
+@media (prefers-reduced-motion: reduce) { *, .full { transition-duration: .01s !important; } }
+</style>
+</head>
+<body>
+<div class="tools" role="group" aria-label="Controles do protótipo">
+  <button id="t-pay">Paguei a energia</button><button id="t-red">Mês no vermelho</button><button id="t-dark">Escuro</button>
+</div>
+<main class="phone intro">
+  <div class="head">
+    <div class="hello"><h1>Seu mês cabe no seu salário?</h1><p>Cada conta é uma bola. Quanto mais cara, maior.</p></div>
+    <div class="now"><div class="months" role="group" aria-label="Mês"></div><div class="sums"><p>Entradas<b id="inc"></b><small id="inc2"></small></p><p>Despesas<b id="out"></b><small id="out2"></small></p></div></div>
+  </div>
+  <div class="pit" id="pit"><div class="limit"><span>até aqui cabe</span></div><div class="info" aria-live="polite"></div></div>
+  <div class="bar">
+    <div class="cta"><button id="go">Testar com dados de exemplo</button></div>
+    <div class="left"><p><span id="lab"></span><strong id="res"></strong></p><button class="more" id="more">Ver contas</button></div>
+  </div>
+  <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="sh"><header><span id="sh"></span><button id="close" aria-label="Fechar"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header><div class="list" tabindex="0"></div></section>
+</main>
+
+<script>
+const $ = s => document.querySelector(s), phone = $('.phone'), pit = $('#pit');
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const I = {
+  home: '<path d="M3 11 12 4l9 7"/><path d="M5 9.500V20h14V9.500"/><path d="M10 20v-6h4v6"/>', wifi: '<path d="M2.500 9.500a14 14 0 0 1 19 0"/><path d="M6 13a9 9 0 0 1 12 0"/><path d="M9.500 16.500a4 4 0 0 1 5 0"/><path d="M12 20h.01"/>',
+  bolt: '<path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/>', doc: '<path d="M6 3h8l4 4v14H6Z"/><path d="M9.500 12h5M9.500 16h5"/>', gym: '<path d="M7 7v10M17 7v10M4 9.500v5M20 9.500v5M7 12h10"/>',
+  card: '<rect x="3" y="5" width="18" height="14" rx="2.500"/><path d="M3 10h18M7 15h3"/>', play: '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="m10 9 5 3-5 3Z"/>',
+  cart: '<path d="M3 4h2.500l2.300 11h10l2-8H6.200"/><circle cx="9" cy="19.500" r="1.300"/><circle cx="17" cy="19.500" r="1.300"/>', car: '<path d="M4 16v-4l2-5.500h12L20 12v4Z"/><path d="M4 12h16M6 16v2.500M18 16v2.500"/>',
+  pill: '<rect x="3" y="8" width="18" height="8" rx="4" transform="rotate(-45 12 12)"/><path d="m9.200 9.200 5.600 5.600"/>', fork: '<path d="M7 3v18M4 3v5a3 3 0 0 0 6 0V3"/><path d="M17 21V3c-2 1.500-3 4-3 7v3h3"/>',
+  gift: '<rect x="4" y="11" width="16" height="9" rx="1.500"/><path d="M3 7.500h18V11H3ZM12 7.500V20"/><path d="M12 7.500C9 7.500 7 6.500 7 4.800S10.500 3 12 7.500C13.500 3 17 3 17 4.800s-2 2.700-5 2.700"/>',
+  shield: '<path d="M12 3 5 6v5.500c0 4.500 3 7.700 7 9.500 4-1.800 7-5 7-9.500V6Z"/>', tool: '<path d="M13.500 7.500a4 4 0 0 1 5-3L16 7l1 2 2 1 2.500-2.500a4 4 0 0 1-5.500 5L7 21.500 2.500 17l9-9Z"/>',
+  work: '<rect x="3" y="7.500" width="18" height="12" rx="2.500"/><path d="M8.500 7.500V5h7v2.500M3 13h18"/>', laptop: '<rect x="5" y="5" width="14" height="10" rx="1.500"/><path d="M2.500 19h19"/>'
+};
+const LOOK = { 'Salário':['work','renda'],'Trabalho extra':['laptop','renda'],'Aluguel':['home','casa'],'Internet':['wifi','casa'],'Energia':['bolt','casa'],'Imposto':['doc','banco'],'Academia':['gym','saude'],'Cartão':['card','banco'],'Assinatura':['play','outro'],'Mercado':['cart','comida'],'Transporte':['car','rua'],'Farmácia':['pill','saude'],'Jantar':['fork','comida'],'Presente':['gift','outro'],'Seguro':['shield','rua'],'Conserto':['tool','rua'] };
+const icon = (n, s, w = 2.2) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n]}</svg>`;
+const paint = c => `--c:var(--${c});--con:var(--em-${c});--borda:var(--borda-${c});--cin:var(--ink)`;
+
+// Dados fictícios: [dia, nome, reais, tipo, já aconteceu, observação]
+const TODAY = 15, PAD = 104;
+const DATA = [
+  { n: 'Novembro', s: 'past', i: [[1,'Salário',5000,'in',1],[18,'Trabalho extra',500,'in',1],[5,'Aluguel',1400,'fix',1],[10,'Internet',100,'fix',1],[12,'Energia',170,'fix',1],[20,'Imposto',300,'fix',1],[22,'Academia',90,'fix',1],[25,'Cartão',820,'fix',1],[28,'Assinatura',40,'fix',0],[4,'Mercado',700,'var',1],[9,'Transporte',240,'var',1],[16,'Farmácia',90,'var',1],[23,'Jantar',160,'var',1]] },
+  { n: 'Dezembro', s: 'now', i: [[1,'Salário',5000,'in',1],[20,'Trabalho extra',800,'in',0],[5,'Aluguel',1400,'fix',1],[10,'Internet',100,'fix',1],[12,'Energia',180,'fix',0],[20,'Imposto',300,'fix',0,'já separado'],[22,'Academia',90,'fix',0],[25,'Cartão',650,'fix',0],[3,'Mercado',350,'var',1],[8,'Farmácia',60,'var',1],[9,'Transporte',150,'var',1],[23,'Presente',120,'var',0],[31,'Mercado',400,'var',0,'estimativa']] },
+  { n: 'Janeiro', s: 'next', i: [[1,'Salário',5000,'in',0],[5,'Aluguel',1400,'fix',0],[10,'Internet',100,'fix',0],[12,'Energia',180,'fix',0],[15,'Seguro',480,'fix',0],[20,'Imposto',300,'fix',0],[22,'Academia',90,'fix',0],[25,'Cartão',400,'fix',0],[31,'Mercado',700,'var',0,'estimativa'],[31,'Transporte',250,'var',0,'estimativa']] }
+].map(m => ({ ...m, i: m.i.map(([day, name, v, type, done, note]) => ({ day, name, v, type, done: !!done, note })) }));
+const REPAIR = { day: 18, name: 'Conserto', v: 2500, type: 'var', done: false };
+
+let cur = 1, red = false, balls = [], shown = {};
+const brl = v => 'R$ ' + Math.round(v).toLocaleString('pt-BR'), full = v => 'R$ ' + v.toLocaleString('pt-BR', { minimumFractionDigits: 2 });
+const tot = (l, f = () => 1) => l.filter(f).reduce((t, x) => t + x.v, 0);
+const items = () => red && cur === 1 ? [...DATA[1].i, REPAIR] : DATA[cur].i;
+const late = x => !x.done && (DATA[cur].s === 'past' || (DATA[cur].s === 'now' && x.day < TODAY));
+const state = x => x.type === 'in' ? (x.done ? 'recebido' : 'a receber') : x.done ? 'paga' : late(x) ? (cur === 0 ? 'em aberto' : 'atrasada') : 'a pagar';
+
+function count(id, to) {
+  const el = $('#' + id), from = shown[id] ?? 0, t0 = performance.now(); shown[id] = to;
+  if (calm || document.hidden || from === to) return el.textContent = brl(to);
+  el.textContent = brl(to);
+  const f = t => { if (shown[id] !== to) return; const k = Math.min(1, (t - t0) / 450), e = 1 - (1 - k) ** 4; el.textContent = brl(from + (to - from) * e); if (k < 1) requestAnimationFrame(f); };
+  requestAnimationFrame(f);
+}
+function numbers() {
+  const l = items(), ins = l.filter(x => x.type === 'in'), outs = l.filter(x => x.type !== 'in'), past = DATA[cur].s === 'past';
+  const inc = tot(ins), out = tot(outs), get = tot(ins, x => !x.done), pay = tot(outs, x => !x.done), res = past ? inc - get - (out - pay) : inc - out;
+  $('.months').innerHTML = DATA.map((m, n) => `<button data-m="${n}" aria-pressed="${n === cur}">${m.n}</button>`).join('');
+  count('inc', past ? inc - get : inc); count('out', past ? out - pay : out); count('res', Math.abs(res));
+  $('#inc2').textContent = get ? brl(get) + (past ? ' não recebido' : ' a receber') : 'tudo recebido'; $('#out2').textContent = pay ? brl(pay) + (past ? ' em aberto' : ' a pagar') : 'tudo pago';
+  $('#lab').textContent = past ? (res < 0 ? 'Faltou' : 'Sobrou') : res < 0 ? 'Vai faltar' : 'Deve sobrar';
+  phone.classList.toggle('over', res < 0);
+  $('.limit span').textContent = res < 0 ? 'passou do que você ganha' : 'até aqui cabe';
+  $('#t-pay').disabled = false;
+  return { inc, outs };
+}
+const legend = () => { $('.info').innerHTML = '<span><i class="i-full"></i>paga</span><span><i class="i-bub"></i>prevista</span><span class="st">toque ou arraste</span>'; };
+
+/* ---------- física: só círculos, e para sozinha quando tudo assenta ---------- */
+let age = 0, fits = 0, over = false, W = 0, H = 0, raf = 0, still = 0, last = 0, held = null;
+const size = () => { W = pit.clientWidth; H = pit.clientHeight; };
+function radius(v, inc) { return Math.max(17, Math.sqrt(v / inc * W * (H - PAD) * (over ? .62 : .8) / Math.PI)); }
+function drop(inc, outs) {
+  for (const b of balls) { const e = b.el; e.tabIndex = -1; e.setAttribute('aria-hidden', 'true'); e.classList.add('gone'); setTimeout(() => e.remove(), calm ? 0 : 430); }
+  size(); let y = -30; held = null; age = fits = 0; over = tot(outs) > inc;
+  const order = outs.map((x, k) => ({ x, k: x.v * (.75 + ((k * 7) % 5) / 10) })).sort((a, b) => b.k - a.k);
+  if (over) order.push(order.splice(order.reduce((m, o, i) => o.x.v > order[m].x.v ? i : m, 0), 1)[0]); // a maior cai por último
+  balls = order.map(({ x }, k) => {
+    const r = radius(x.v, inc), [ic, c] = LOOK[x.name], el = document.createElement('button');
+    el.className = 'ball' + (x.done ? ' paid' : ''); el.style.cssText = `--r:${r}px;${paint(c)}`;
+    el.setAttribute('aria-label', `${x.name}, ${full(x.v)}, ${state(x)}, dia ${x.day}`);
+    el.innerHTML = `<span class="skin bub"></span><span class="skin full"></span><span class="in">${icon(ic, 24).replace('<svg', `<svg style="width:calc(var(--r) * ${r > 50 ? .62 : 1.02});height:auto"`)}${r > 50 ? `<b>${x.name}</b><span>${brl(x.v)}</span>` : ''}</span>${late(x) ? '<span class="badge" aria-hidden="true">!</span>' : ''}`;
+    pit.append(el); y -= r * 1.5;
+    const b = { x: r + ((k * .618 + .2) % 1) * (W - 2 * r), y, vx: ((k % 3) - 1) * 60, vy: 0, r, m: r * r, a: 0, el, item: x }; el._b = b;
+    return b;
+  });
+  if (calm) { for (let n = 0; n < 900; n++) { step(1 / 60); fit(); } paintBalls(); } else wake();
+}
+// Todas as bolas mudam de tamanho juntas até a pilha respeitar a linha: abaixo dela se cabe, acima se passou.
+function fit() {
+  if (++age < 70 || held || fits > 500 || balls.some(b => Math.hypot(b.vx, b.vy) > 70)) return false;
+  const top = Math.min(...balls.map(b => b.y - b.r)), k = over ? (top > 84 ? 1.003 : top < 64 ? .996 : 1) : top < PAD + 5 ? .996 : 1;
+  if (k === 1) return false;
+  fits++; for (const b of balls) { b.r *= k; b.m = b.r * b.r; b.el.style.setProperty('--r', b.r + 'px'); }
+  return true;
+}
+function step(dt) {
+  const S = 6, h = dt / S;
+  for (let s = 0; s < S; s++) {
+    const hits = [];
+    for (const b of balls) {
+      if (b === held?.b) { b.vx = (held.x - b.x) * 16; b.vy = (held.y - b.y) * 16; } else b.vy += 2300 * h;
+      b.px = b.x; b.py = b.y; b.x += b.vx * h; b.y += b.vy * h;
+    }
+    for (let it = 0; it < 5; it++) {
+      for (let i = 0; i < balls.length; i++) for (let j = i + 1; j < balls.length; j++) {
+        const a = balls[i], b = balls[j], dx = b.x - a.x, dy = b.y - a.y, R = a.r + b.r, d2 = dx * dx + dy * dy;
+        if (d2 >= R * R) continue;
+        const d = Math.sqrt(d2) || .01, nx = dx / d, ny = dy / d, p = R - d, w = b.m / (a.m + b.m);
+        if (!it) hits.push([a, b, nx, ny, (b.vx - a.vx) * nx + (b.vy - a.vy) * ny]);
+        a.x -= nx * p * w; a.y -= ny * p * w; b.x += nx * p * (1 - w); b.y += ny * p * (1 - w);
+      }
+      for (const b of balls) {
+        if (b.x < b.r) { if (!it) hits.push([null, b, 1, 0, b.vx]); b.x = b.r; } else if (b.x > W - b.r) { if (!it) hits.push([null, b, -1, 0, -b.vx]); b.x = W - b.r; }
+        if (b.y > H - b.r) { if (!it) hits.push([null, b, 0, -1, -b.vy]); b.y = H - b.r; }
+      }
+    }
+    for (const b of balls) { b.vx = (b.x - b.px) / h * .9985; b.vy = (b.y - b.py) / h * .9985; }
+    for (const [a, b, nx, ny, v] of hits) {
+      for (const q of a ? [a, b] : [b]) { q.vx *= .994; q.vy *= .994; }
+      if (v > -130) continue;
+      const imp = -v * .34, w = a ? b.m / (a.m + b.m) : 0; b.vx += nx * imp * (1 - w); b.vy += ny * imp * (1 - w); if (a) { a.vx -= nx * imp * w; a.vy -= ny * imp * w; }
+    }
+  }
+}
+function paintBalls() { for (const b of balls) { b.a += (Math.max(-16, Math.min(16, b.vx * .03)) - b.a) * .12; b.el.style.transform = `translate(${(b.x - b.r).toFixed(1)}px,${(b.y - b.r).toFixed(1)}px)`; b.el.children[2].style.rotate = b.a.toFixed(1) + 'deg'; } }
+function loop(t) {
+  let el = Math.min(1.2, (t - last) / 1000 || 1 / 60); last = t; const n = Math.max(1, Math.round(el * 60)); for (let k = 0; k < n; k++) { step(Math.min(1 / 40, el / n)); if (fit()) still = 0; } paintBalls();
+  const fast = held || balls.some(b => Math.hypot(b.vx, b.vy) > 14 || Math.abs(b.a) > .4);
+  still = fast ? 0 : still + 1;
+  raf = still > 25 ? 0 : requestAnimationFrame(loop);
+}
+function wake() { still = 0; if (!raf) { last = performance.now(); raf = requestAnimationFrame(loop); } }
+
+/* ---------- toque ---------- */
+function pick(b) {
+  balls.forEach(o => o.el.classList.toggle('sel', o === b)); const x = b.item;
+  $('.info').innerHTML = `<span><b>${x.name}</b> ${full(x.v)}</span><span class="st ${late(x) ? 'bad' : ''}">${state(x)}, dia ${x.day}</span>`;
+}
+const at = e => { const r = pit.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+pit.addEventListener('pointerdown', e => {
+  const b = e.target.closest('.ball')?._b; if (!b || calm) return;
+  const [x, y] = at(e); held = { b, x: b.x, y: b.y, dx: b.x - x, dy: b.y - y }; pit.setPointerCapture(e.pointerId); pick(b); wake();
+});
+pit.addEventListener('pointermove', e => {
+  if (!held) return; const [x, y] = at(e), b = held.b;
+  held.x = Math.max(b.r, Math.min(W - b.r, x + held.dx)); held.y = Math.max(-PAD, Math.min(H - b.r, y + held.dy));
+});
+const free = () => { if (!held) return; const b = held.b, s = Math.hypot(b.vx, b.vy), k = Math.min(1, 1500 / (s || 1)); b.vx *= k; b.vy *= k; held = null; wake(); };
+pit.addEventListener('pointerup', free); pit.addEventListener('pointercancel', free);
+pit.addEventListener('click', e => { const b = e.target.closest('.ball')?._b; if (b) pick(b); });
+
+/* ---------- telas ---------- */
+function month(n) { cur = n; legend(); const { inc, outs } = numbers(); drop(inc, outs); }
+$('.months').onclick = e => { const n = e.target.dataset.m; if (n == null || +n === cur) return; month(+n); $(`[data-m="${n}"]`).focus({ preventScroll: true }); };
+function enter() { if (!phone.classList.contains('intro')) return; phone.classList.remove('intro'); shown = {}; numbers(); balls.forEach((b, i) => { b.vy -= 520 + (i % 4) * 110; b.vx += ((i % 5) - 2) * 90; }); if (!calm) wake(); }
+$('#go').onclick = () => { enter(); $('#more').focus({ preventScroll: true }); };
+$('#t-dark').onclick = e => { const d = document.documentElement, k = d.dataset.theme === 'dark'; d.dataset.theme = k ? 'light' : 'dark'; e.target.textContent = k ? 'Escuro' : 'Claro'; };
+$('#t-red').onclick = e => { red = !red; e.target.textContent = red ? 'Mês normal' : 'Mês no vermelho'; enter(); month(1); };
+$('#t-pay').onclick = e => {
+  enter(); if (cur !== 1) month(1);
+  const x = DATA[1].i.find(q => q.name === 'Energia'), b = balls.find(q => q.item === x); x.done = !x.done;
+  e.target.textContent = x.done ? 'Desfazer' : 'Paguei a energia';
+  numbers(); b.el.classList.toggle('paid', x.done); b.el.querySelector('.badge')?.toggleAttribute('hidden', x.done);
+  b.el.setAttribute('aria-label', `${x.name}, ${full(x.v)}, ${state(x)}, dia ${x.day}`); pick(b); if (!calm) { b.vy = -900; wake(); }
+};
+
+const sheet = $('.sheet'), rest = [$('.head'), pit, $('.bar')];
+function list() {
+  const l = items(), past = DATA[cur].s === 'past';
+  const sec = (t, q) => q.length ? `<h2>${t}<span>${full(tot(q))}</span></h2><ul>${[...q].sort((a, b) => a.day - b.day).map(x => { const [ic, c] = LOOK[x.name]; return `<li><span class="dot ${x.done ? 'paid' : ''}" style="${paint(c)}"><span class="skin bub"></span><span class="skin full"></span><span class="in">${icon(ic, 21)}</span></span><span>${x.name}<small class="${late(x) ? 'bad' : ''}">${state(x)}, dia ${x.day}${x.note ? ', ' + x.note : x.type === 'fix' ? ', fixa' : ''}</small></span><b>${full(x.v)}</b></li>`; }).join('')}</ul>` : '';
+  $('#sh').textContent = 'Contas de ' + DATA[cur].n.toLowerCase();
+  $('.list').innerHTML = (cur === 1 ? '<p class="fix">“Estacionamento” está sem valor no Notion. Fica fora da conta até você corrigir lá.</p>' : '') + sec(past ? 'Em aberto' : 'Falta pagar', l.filter(x => x.type !== 'in' && !x.done)) + sec('Já pagas', l.filter(x => x.type !== 'in' && x.done)) + sec('Entradas', l.filter(x => x.type === 'in'));
+  $('.list').scrollTop = 0;
+}
+const open = v => { if (v) list(); sheet.classList.toggle('open', v); rest.forEach(r => r.inert = v); (v ? $('#close') : $('#more')).focus({ preventScroll: true }); };
+$('#more').onclick = () => open(true); $('#close').onclick = () => open(false);
+addEventListener('keydown', e => { if (e.key === 'Escape' && sheet.classList.contains('open')) open(false); });
+
+let rs; addEventListener('resize', () => { clearTimeout(rs); rs = setTimeout(() => { if (pit.clientWidth !== W || pit.clientHeight !== H) month(cur); }, 200); });
+month(1);
+</script>
+</body>
+</html>
