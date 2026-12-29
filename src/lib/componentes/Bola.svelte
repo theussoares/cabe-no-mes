@@ -1,26 +1,24 @@
 <script lang="ts">
-	import type { HTMLButtonAttributes } from 'svelte/elements';
 	import Icone from '#lib/componentes/Icone.svelte';
 	import Pele from '#lib/componentes/Pele.svelte';
 	import type { BolaDoMes } from '#lib/pote/montarBolas.ts';
 	import { pintar, reais, rotulo } from '#lib/visual/formato.ts';
 
-	interface Props extends HTMLButtonAttributes {
+	interface Props {
 		bola: BolaDoMes;
 		/** Nome e valor só cabem nas bolas grandes. */
 		comTexto: boolean;
 		tocada: boolean;
 		aoTocar: () => void;
 	}
-	// `resto` leva o {@attach} e os eventos de arrastar que o Pote coloca.
-	let { bola, comTexto, tocada, aoTocar, ...resto }: Props = $props();
+	let { bola, comTexto, tocada, aoTocar }: Props = $props();
 
 	const conta = $derived('lancamento' in bola ? bola.lancamento : null);
 	const quantidade = $derived('quantidade' in bola ? bola.quantidade : 0);
 </script>
 
+<!-- O raio (`--r`) e a posição vêm de fora: quem sabe disso é o pote. -->
 <button
-	{...resto}
 	type="button"
 	class={['bola', { tocada, paga: conta?.pago }]}
 	style={pintar(conta?.grupo ?? 'neutro')}
@@ -46,15 +44,13 @@
 
 <style>
 	.bola {
-		position: absolute;
-		left: 0;
-		top: 0;
+		position: relative;
+		display: block;
 		width: calc(var(--r) * 2);
 		height: calc(var(--r) * 2);
 		border-radius: 50%;
 		cursor: grab;
 		touch-action: none;
-		will-change: transform;
 		outline-offset: 2px;
 	}
 	/* Bola pequena continua com 44 px de área de toque. */
@@ -63,10 +59,6 @@
 		position: absolute;
 		inset: min(0px, calc(var(--r) - 22px));
 		border-radius: 50%;
-	}
-	.tocada,
-	.bola:focus-visible {
-		z-index: 2;
 	}
 	.dentro {
 		position: absolute;

@@ -5,7 +5,9 @@ import { vi } from 'vitest';
 export const movimento = { reduzir: false };
 
 vi.stubGlobal('matchMedia', (consulta: string) => ({
-	matches: consulta.includes('prefers-reduced-motion') && movimento.reduzir,
+	get matches() {
+		return consulta.includes('prefers-reduced-motion') && movimento.reduzir;
+	},
 	media: consulta,
 	addEventListener: () => {},
 	removeEventListener: () => {}
