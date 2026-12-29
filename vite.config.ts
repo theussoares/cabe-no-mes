@@ -3,6 +3,9 @@ import { sveltekit } from '@sveltejs/kit/vite';
 import { svelteTesting } from '@testing-library/svelte/vite';
 import { defineConfig } from 'vitest/config';
 
+// O código do servidor é testado fora do navegador, como roda de verdade.
+const SERVIDOR = ['src/lib/{server,dominio}/**/*.test.ts', 'src/routes/api/**/*.test.ts'];
+
 export default defineConfig({
 	plugins: [
 		sveltekit({
@@ -12,8 +15,24 @@ export default defineConfig({
 					filename.split(/[/\\]/).includes('node_modules') ? undefined : true
 			},
 			adapter: adapter()
-		}),
-		svelteTesting()
+		})
 	],
-	test: { environment: 'jsdom', include: ['src/**/*.test.ts'] }
+	test: {
+		projects: [
+			{
+				extends: true,
+				test: { name: 'servidor', environment: 'node', include: SERVIDOR }
+			},
+			{
+				extends: true,
+				plugins: [svelteTesting()],
+				test: {
+					name: 'tela',
+					environment: 'jsdom',
+					include: ['src/**/*.test.ts'],
+					exclude: SERVIDOR
+				}
+			}
+		]
+	}
 });
