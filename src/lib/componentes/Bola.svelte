@@ -99,18 +99,20 @@
 		font-weight: 500;
 		font-size: max(14px, calc(var(--r) * 0.22));
 	}
+	/* Na bola pequena o selo encolhe e sai para a borda, sem tapar o ícone. */
 	.selo {
+		--lado: clamp(18px, calc(var(--r) * 0.6), 24px);
 		position: absolute;
-		right: 8%;
-		top: 4%;
+		right: min(8%, calc((var(--r) - 34px) * 0.35));
+		top: min(4%, calc((var(--r) - 34px) * 0.35));
 		display: grid;
 		place-items: center;
-		width: 24px;
-		height: 24px;
+		width: var(--lado);
+		height: var(--lado);
 		border-radius: 50%;
 		background: var(--alerta);
 		color: var(--on-alerta);
 		font-weight: 800;
-		font-size: 17px;
+		font-size: calc(var(--lado) * 0.78);
 	}
 </style>

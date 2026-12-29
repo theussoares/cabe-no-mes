@@ -37,8 +37,8 @@ export default defineConfig(
 		}
 	},
 	{
-		// Override or add rule settings here, such as:
-		// 'svelte/button-has-type': 'error'
-		rules: {}
+		// Nos testes, `async () => valor` é o jeito curto de imitar uma busca.
+		files: ['**/*.test.ts'],
+		rules: { '@typescript-eslint/require-await': 'off' }
 	}
 );

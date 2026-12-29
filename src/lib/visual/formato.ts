@@ -1,4 +1,5 @@
 import type { Grupo, LancamentoDTO } from '#lib/contrato.ts';
+import { hojeEmSaoPaulo } from '#lib/dominio/datas.ts';
 
 export type Cor = Grupo | 'renda' | 'neutro';
 
@@ -33,3 +34,18 @@ export const rotulo = (l: LancamentoDTO) =>
 /** Variáveis de cor que `Pele` e os textos em cima dela usam. */
 export const pintar = (cor: Cor) =>
 	`--c: var(--${cor}); --em-c: var(--em-${cor}); --borda-c: var(--borda-${cor})`;
+
+const HORA = new Intl.DateTimeFormat('pt-BR', {
+	timeZone: 'America/Sao_Paulo',
+	hour: '2-digit',
+	minute: '2-digit'
+});
+
+/** Quando os números foram buscados: só a hora se foi hoje, dia e hora se não foi. */
+export function desde(buscadoEm: string, agora = new Date()): string {
+	const momento = new Date(buscadoEm);
+	const hora = HORA.format(momento);
+	const dia = hojeEmSaoPaulo(momento);
+	if (dia === hojeEmSaoPaulo(agora)) return hora;
+	return `${dia.slice(8)}/${dia.slice(5, 7)}, ${hora}`;
+}
