@@ -75,3 +75,11 @@ export interface ErroResposta {
 	erro: CodigoErro;
 	detalhe?: string;
 }
+
+/** Uma linha da página `/conferir`. */
+export interface ItemConferencia {
+	nome: string;
+	ok: boolean;
+	/** O que fazer quando não está certo. */
+	ajuda?: string;
+}

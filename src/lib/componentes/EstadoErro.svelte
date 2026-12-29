@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import Botao from '#lib/componentes/Botao.svelte';
-	import type { Falha } from '#lib/tela/CarregadorMes.svelte.ts';
+	import type { Falha } from '#lib/tela/pedir.ts';
 
 	interface Props {
 		falha: Falha;

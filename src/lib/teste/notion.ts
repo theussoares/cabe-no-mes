@@ -31,8 +31,18 @@ export function pagina(propriedades: Record<string, unknown> = {}, id = 'p1'): P
 	} as unknown as PageObjectResponse;
 }
 
+const OPCOES: Record<string, string[]> = {
+	Tipo: ['Entrada', 'Saída'],
+	Status: ['Previsto', 'Pago'],
+	Categoria: ['Casa', 'Comida']
+};
+
 /** Colunas da tabela padrão, no formato de `dataSources.retrieve`. */
-export function esquema(mudancas: Record<string, string | null> = {}) {
+export function esquema(
+	mudancas: Record<string, string | null> = {},
+	opcoes: Record<string, string[]> = {}
+) {
+	const listas = { ...OPCOES, ...opcoes };
 	const tipos: Record<string, string | null> = {
 		Descrição: 'title',
 		Valor: 'number',
@@ -48,7 +58,10 @@ export function esquema(mudancas: Record<string, string | null> = {}) {
 	const properties = Object.fromEntries(
 		Object.entries(tipos)
 			.filter(([, type]) => type !== null)
-			.map(([name, type]) => [name, { id: name, name, type }])
+			.map(([name, type]) => {
+				const options = listas[name]?.map((opcao) => ({ id: opcao, name: opcao }));
+				return [name, { id: name, name, type, ...(options && { [type as string]: { options } }) }];
+			})
 	);
 	return { object: 'data_source', id: 'ds', properties };
 }

@@ -8,8 +8,9 @@ import {
 	NOTION_DATA_SOURCE_ID,
 	NOTION_TOKEN
 } from '$app/env/private';
-import type { CodigoErro, ErroResposta } from '#lib/contrato.ts';
+import type { CodigoErro, ErroResposta, ItemConferencia } from '#lib/contrato.ts';
 import { hojeEmSaoPaulo } from '#lib/dominio/datas.ts';
+import { Conferencia } from '#lib/server/Conferencia.ts';
 import { ConfigInvalidaError, lerConfigNotion } from '#lib/server/configNotion.ts';
 import { FonteError } from '#lib/server/erros.ts';
 import { GuardaAcesso } from '#lib/server/GuardaAcesso.ts';
@@ -45,6 +46,15 @@ export function criarGuarda(): GuardaAcesso {
 
 export function criarServico(agora = () => new Date()): ResumoMesService {
 	return new ResumoMesService(criarRepositorio(agora), agora);
+}
+
+export async function conferirLigacao(): Promise<ItemConferencia[]> {
+	if (MODO === 'demo') return [{ nome: 'Modo demonstração', ok: true }];
+	return new Conferencia({
+		token: NOTION_TOKEN,
+		dataSourceId: NOTION_DATA_SOURCE_ID,
+		configJson: NOTION_CONFIG
+	}).verificar();
 }
 
 function criarRepositorio(agora: () => Date): LancamentoRepository {
