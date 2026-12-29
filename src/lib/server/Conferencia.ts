@@ -25,9 +25,9 @@ const certo = (nome: string): ItemConferencia => ({ nome, ok: true });
 const falta = (nome: string, ajuda: string): ItemConferencia => ({ nome, ok: false, ajuda });
 
 const AJUDA_CHAVE =
-	'O Notion recusou a chave. Em notion.so/profile/integrations, abra a sua conexão, confira se ela pode ler conteúdo, copie a chave de novo para NOTION_TOKEN e publique outra vez.';
+	'O Notion recusou a chave. Em app.notion.com/developers/connections, abra a sua conexão, confira se ela pode ler conteúdo, copie a chave de novo para NOTION_TOKEN e publique outra vez.';
 const AJUDA_TABELA =
-	'O Notion não achou a tabela. Abra a tabela no Notion e, no menu ••• em Conexões, adicione a sua conexão. Depois confira NOTION_DATA_SOURCE_ID: é o identificador da fonte de dados, em Gerenciar fontes de dados, e não o do endereço da página.';
+	'O Notion não achou a tabela. Abra a tabela no Notion e, no menu ••• em Conexões, adicione a sua conexão. Depois confira NOTION_DATA_SOURCE_ID: é o identificador da fonte de dados, copiado em Manage data sources, e não o do endereço da página.';
 const AJUDA_NOTION = 'O Notion não respondeu. Espere um minuto e tente de novo.';
 
 /** Confere a ligação com o Notion, um passo por vez. Só olha a estrutura, nunca os lançamentos. */

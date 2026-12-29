@@ -1,0 +1,165 @@
+# Seu mês cabe no seu salário?
+
+Um app para ver as contas do mês como bolas em um pote. Cada conta é uma bola: quanto mais cara, maior. Se as bolas passam da linha, o mês não cabe no que você ganha.
+
+<img src="docs/imagens/demonstracao.jpg" alt="Tela do mês: entradas, despesas, as contas como bolas coloridas e quanto deve sobrar" width="300">
+
+Você manda as contas para a [Zapia](https://zapia.com) no WhatsApp, ela grava em uma tabela do Notion, e o app mostra. Ele **só lê**: não cria, não muda e não apaga nada no Notion.
+
+- Mês anterior, atual e próximo, com o que entrou, o que saiu, o que falta pagar e quanto sobra.
+- Aviso de conta atrasada, de linha preenchida errado e de conta fixa que ainda não foi lançada.
+- Instala no celular como um app, com tema claro e escuro.
+- Nenhum número fica guardado no app. Fechou, sumiu.
+
+## Testar no computador com dados de exemplo
+
+Precisa do [Node 22.19 ou mais novo](https://nodejs.org).
+
+```bash
+npm install
+npm run dev -- --mode demo
+```
+
+Abra o endereço que aparecer no terminal.
+
+## Usar com as suas contas
+
+Dá para seguir sem saber programar. Você vai precisar de conta no [Notion](https://notion.com), na [Cloudflare](https://cloudflare.com) e da Zapia no WhatsApp. O app foi feito para caber nos planos grátis do Notion e da Cloudflare.
+
+### 1. Separe um espaço no Notion
+
+Crie um espaço (workspace) **só para finanças**. Isso é importante: quando você liga a Zapia ao Notion por MCP, ela age com **as mesmas permissões que você** tem ali. Em um espaço com outras coisas, ela também poderia ler e mudar as outras coisas.
+
+### 2. Crie a tabela
+
+1. Em **Settings → Import → CSV**, envie o arquivo [`docs/modelo-tabela.csv`](docs/modelo-tabela.csv) e escolha criar uma tabela nova.
+2. Confira o tipo de cada coluna e troque o que vier diferente:
+
+| Coluna            | Tipo            | Opções                                  | Obrigatória |
+| ----------------- | --------------- | --------------------------------------- | ----------- |
+| Descrição         | Título          |                                         | sim         |
+| Valor             | Número          |                                         | sim         |
+| Tipo              | Seleção         | Entrada, Saída                          | sim         |
+| Status            | Seleção         | Previsto, Pago                          | sim         |
+| Data              | Data            |                                         | sim         |
+| Mês de referência | Data            | sempre o dia 1º                         | sim         |
+| Categoria         | Seleção         | Casa, Comida, Banco, Saúde, Rua, Outros | não         |
+| Conta fixa        | Caixa de marcar |                                         | não         |
+| Reservado         | Caixa de marcar |                                         | não         |
+
+3. Apague as linhas de exemplo.
+
+### 3. Ligue a Zapia
+
+<!-- PENDENTE: passo a passo da conexão, a confirmar com quem já fez. -->
+
+Conecte a Zapia ao espaço de finanças do Notion (o passo a passo desta conexão ainda vai entrar aqui) e mande para ela o texto de [`docs/instrucoes-zapia.md`](docs/instrucoes-zapia.md).
+
+### 4. Crie a chave de leitura
+
+A chave do app é separada da ligação da Zapia.
+
+1. Abra [app.notion.com/developers/connections](https://app.notion.com/developers/connections) e clique em **New connection**.
+2. Em **Authentication method**, escolha **API token** e depois **Create connection**.
+3. Na aba **Configuration**, deixe só a permissão de **ler conteúdo** (_read content_). Tire as de inserir e de atualizar.
+4. Copie a chave. Ela é uma senha: não mande para ninguém e nunca coloque no repositório.
+5. No Notion, abra a tabela, clique em **••• → Connections → Add connection** e escolha a conexão. Não adicione em mais nenhuma página.
+6. Nas configurações da tabela, em **Manage data sources**, clique em **Copy data source ID**. Não é o código que aparece no endereço da página.
+
+### 5. Publique
+
+Na pasta do projeto, copie o arquivo de exemplo:
+
+```bash
+cp .env.example .env.production
+```
+
+Abra `.env.production`, preencha `NOTION_TOKEN` e `NOTION_DATA_SOURCE_ID` e deixe as duas linhas `ACCESS_` vazias por enquanto. O Git ignora esse arquivo.
+
+Entre na sua conta da Cloudflare:
+
+```bash
+npx cf auth login
+```
+
+Publique:
+
+```bash
+npx cf deploy --secrets-file .env.production
+```
+
+Abra o endereço que aparecer. Tem que dar **"Acesso não autorizado"**: sem o login configurado, o app não mostra nada para ninguém.
+
+### 6. Ligue o login
+
+1. No painel da Cloudflare, abra **Workers & Pages →** seu app **→ Access → Protect this Worker behind Access** e escolha **All traffic**.
+2. Em **Authentication policy**, escolha a opção que deixa entrar só você. **Cloudflare account** libera quem faz parte da sua conta da Cloudflare. Não use **Email domain** com um domínio público, como o do Gmail: qualquer pessoa com um e-mail dele entraria.
+3. Confirme em **Apply Access**.
+4. Em **Zero Trust → Access controls → Applications**, edite o app e copie o **Application Audience (AUD) Tag**, em **Additional settings**.
+5. Em `.env.production`, preencha `ACCESS_AUD` com esse código e `ACCESS_DOMINIO` com o endereço do seu time, como `https://seu-time.cloudflareaccess.com`.
+6. Publique de novo com o mesmo comando do passo 5.
+
+Para testar, abra o app em uma janela anônima. Tem que aparecer a tela de login, e não as suas contas.
+
+### 7. Confira e instale
+
+1. Abra `/conferir` no endereço do app. A página diz se a chave, a tabela e as colunas estão certas e o que ajustar. Ela não mostra nenhum valor.
+2. No celular, abra o app e entre. No iPhone, use **Compartilhar → Adicionar à Tela de Início**. No Android, **⋮ → Instalar app**.
+
+## Já tenho uma tabela
+
+Diga os nomes que você usa em `NOTION_CONFIG`, em uma linha só, e publique de novo. Coloque só o que for diferente do modelo:
+
+```text
+NOTION_CONFIG={"colunas":{"valor":"Preço","status":"Situação"},"opcoes":{"pago":["Pago","Quitado"]},"categorias":{"Pets":"outro"}}
+```
+
+- `colunas`: `descricao`, `valor`, `tipo`, `status`, `data`, `mes`, `categoria`, `fixa`, `reservado`. Se a sua tabela não tem mês de referência, use `"mes":null`, e vale o mês da Data.
+- `opcoes`: `entrada`, `saida`, `previsto`, `pago`. Cada uma aceita uma lista de nomes.
+- `categorias`: o nome da sua categoria e a cor dela: `casa`, `comida`, `banco`, `saude`, `rua` ou `outro`.
+
+## Cuidados
+
+- **Cartão de crédito:** lance só a fatura. Se as compras também estiverem na tabela, o mesmo gasto conta duas vezes, e o app não tem como perceber.
+- **Chave do Notion:** fica só em `.env.production` e na Cloudflare. Se ela vazar, troque no Notion na hora.
+- **Demonstração:** não pede login, porque só mostra dados inventados. Ela nunca lê a sua tabela.
+
+## Problemas comuns
+
+| O que aparece                        | O que fazer                                                               |
+| ------------------------------------ | ------------------------------------------------------------------------- |
+| Acesso não autorizado                | O login não está ligado, ou `ACCESS_DOMINIO` e `ACCESS_AUD` não conferem  |
+| Falta ajustar a conexão com o Notion | Abra `/conferir` e siga a ajuda                                           |
+| Sua entrada expirou                  | Toque em "Entrar de novo"                                                 |
+| 1 conta fora do total                | Toque em "Ver": a lista diz qual linha está incompleta e o que falta nela |
+| Uma conta nova não apareceu          | Veja no Notion se o Mês de referência está no mês certo                   |
+| Sem atualizar desde…                 | O app não conseguiu buscar agora; os números são os da hora indicada      |
+
+## Como é feito
+
+[Svelte 5](https://svelte.dev) e SvelteKit, em TypeScript, na Cloudflare Workers. A física das bolas é código próprio, sem biblioteca.
+
+```
+src/lib/dominio/      regras de dinheiro, datas e do resumo do mês
+src/lib/server/       login, leitura do Notion e página de conferência
+src/lib/pote/         simulação das bolas
+src/lib/componentes/  partes da tela
+src/lib/tela/         busca e memória dos três meses
+```
+
+| Comando         | O que faz             |
+| --------------- | --------------------- |
+| `npm test`      | roda os testes        |
+| `npm run check` | confere os tipos      |
+| `npm run lint`  | confere o estilo      |
+| `npm run build` | monta para publicação |
+
+Para publicar a demonstração:
+
+```bash
+npx vite build --mode demo && npx cf deploy --prebuilt
+```
+
+## Licença
+
+[MIT](LICENSE)

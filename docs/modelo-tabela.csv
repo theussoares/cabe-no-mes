@@ -1,0 +1,8 @@
+Descrição,Valor,Tipo,Status,Data,Mês de referência,Categoria,Conta fixa,Reservado
+Salário,5000,Entrada,Previsto,2027-01-05,2027-01-01,Outros,No,No
+Aluguel,1400,Saída,Previsto,2027-01-05,2027-01-01,Casa,Yes,No
+Energia,180,Saída,Previsto,2027-01-12,2027-01-01,Casa,Yes,No
+Mercado,700,Saída,Previsto,2027-01-31,2027-01-01,Comida,No,No
+Cartão,400,Saída,Previsto,2027-01-25,2027-01-01,Banco,Yes,No
+Farmácia,60,Saída,Previsto,2027-01-18,2027-01-01,Saúde,No,No
+Transporte,250,Saída,Previsto,2027-01-31,2027-01-01,Rua,No,No
